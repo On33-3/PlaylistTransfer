@@ -11,6 +11,31 @@ from app.api import Api
 from app.storage import paths
 
 TITLE = "PlaylistTransfer"
+WIDTH, HEIGHT = 1120, 780              # logical pixels: pywebview multiplies them by Windows' scale
+MIN_WIDTH, MIN_HEIGHT = 860, 620
+MARGIN = 40                            # room around the window, so its edges are visible
+
+
+def work_area() -> tuple[int, int] | None:
+    """The main screen without the taskbar, in logical pixels (the units the window size is given in)."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        user32 = ctypes.windll.user32
+        rect = wintypes.RECT()
+        if not user32.SystemParametersInfoW(0x30, 0, ctypes.byref(rect), 0):     # SPI_GETWORKAREA
+            return None
+        dpi = user32.GetDpiForSystem() if hasattr(user32, "GetDpiForSystem") else 96
+    except (AttributeError, OSError):    # not Windows
+        return None
+    scale = (dpi or 96) / 96
+    return round((rect.right - rect.left) / scale), round((rect.bottom - rect.top) / scale)
+
+
+def window_size(work_width: int, work_height: int) -> tuple[int, int]:
+    """The usual size, made smaller if the screen is: at 150% on a 1080p laptop (1280×688 logical) a 780-tall
+    window had its bottom, with the main buttons, off screen. Never below the minimum."""
+    return (max(MIN_WIDTH, min(WIDTH, work_width - MARGIN)), max(MIN_HEIGHT, min(HEIGHT, work_height - MARGIN)))
 
 
 def ui_dir() -> Path:
@@ -40,6 +65,68 @@ def setup_logging() -> Path:
     return log_file
 
 
+def show_message(text: str, flags: int = 0x40) -> None:
+    """A Windows message box (0x40: information icon; 0x10: error). Without Windows, it's printed."""
+    try:
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, text, TITLE, flags)
+    except (AttributeError, OSError):    # not Windows
+        print(text, file=sys.stderr)
+
+
+# One copy per data folder. A second one couldn't load its page (pywebview serves it on a fixed port, taken by
+# the first: a blank window, 2026-11-30), and two copies would write the same sessions, history and saved
+# searches. The tests and real_check use their own folder, so they never take the user's open app as theirs.
+_instance_locks: list = []
+ERROR_ALREADY_EXISTS = 183
+
+
+def already_open() -> bool:
+    """True if another copy of the app is running with this data folder (it keeps a named mutex while open)."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    except (AttributeError, OSError):    # not Windows
+        return False
+    import hashlib
+    folder = hashlib.sha1(str(paths.data_dir()).lower().encode("utf-8")).hexdigest()[:16]
+    kernel32.CreateMutexW.restype = wintypes.HANDLE
+    kernel32.CreateMutexW.argtypes = (ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR)
+    handle = kernel32.CreateMutexW(None, False, f"Local\PlaylistTransfer-{folder}")
+    if not handle:
+        return False                     # can't tell: better to open than to refuse
+    if ctypes.get_last_error() == ERROR_ALREADY_EXISTS:
+        kernel32.CloseHandle(wintypes.HANDLE(handle))
+        return True
+    _instance_locks.append(handle)       # held until the process ends
+    return False
+
+
+def release_instance() -> None:
+    """For the tests: let go of the mutex (the app itself keeps it until it closes)."""
+    import ctypes
+    from ctypes import wintypes
+    while _instance_locks:
+        ctypes.WinDLL("kernel32").CloseHandle(wintypes.HANDLE(_instance_locks.pop()))
+
+
+def bring_to_front() -> bool:
+    """Shows the window that is already open (restored if minimized). False if it can't be found."""
+    try:
+        import ctypes
+        user32 = ctypes.windll.user32
+    except (AttributeError, OSError):
+        return False
+    hwnd = user32.FindWindowW(None, TITLE)
+    if not hwnd:
+        return False
+    if user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, 9)       # SW_RESTORE
+    user32.SetForegroundWindow(hwnd)
+    return True
+
+
 def show_startup_error(e: BaseException) -> None:
     """If the app can't open the window, the .exe (which has no console) would close without a word:
     the error is logged and a Windows message box says where the details are."""
@@ -49,11 +136,7 @@ def show_startup_error(e: BaseException) -> None:
     if os.environ.get("PT_SMOKE") == "1":      # in the automated test nobody will click "OK"
         print(msg, file=sys.stderr, flush=True)
         return
-    try:
-        import ctypes
-        ctypes.windll.user32.MessageBoxW(None, msg, TITLE, 0x10)    # 0x10: error icon
-    except (AttributeError, OSError):    # not Windows
-        print(msg, file=sys.stderr)
+    show_message(msg, 0x10)
 
 
 # What the app only imports when connecting or going online: the startup test imports it on purpose,
@@ -100,6 +183,16 @@ def end_smoke(ok: bool, missing: list[str]) -> None:
 
 def main() -> None:
     setup_logging()
+    if already_open():
+        found = bring_to_front()
+        logging.getLogger(__name__).info("The app was already open: %s", "brought it to the front" if found
+                                         else "its window wasn't found, said so")
+        if os.environ.get("PT_SMOKE") == "1":
+            print("Already open", flush=True)
+        elif not found:
+            from app.i18n import t as tr
+            show_message(tr("err.already_open"))
+        return
     try:
         run()
     except Exception as e:
@@ -114,8 +207,10 @@ def run() -> None:
     api = Api._create()
     from app import i18n
     logging.getLogger(__name__).info("PlaylistTransfer starting; language: %s", i18n.get_language())
-    window = webview.create_window(TITLE, url=str(ui_dir() / "index.html"), js_api=api,
-                                   width=1120, height=780, min_size=(860, 620), background_color="#F3F1FA")
+    area = work_area()
+    width, height = window_size(*area) if area else (WIDTH, HEIGHT)
+    window = webview.create_window(TITLE, url=str(ui_dir() / "index.html"), js_api=api, width=width, height=height,
+                                   min_size=(MIN_WIDTH, MIN_HEIGHT), background_color="#F3F1FA")
 
     def save_dialog(default_name: str):
         documents = Path.home() / "Documents"

@@ -388,6 +388,7 @@
     "err.bad_answer": "The service sent an answer that couldn't be read. Try again in a few minutes.",
     "err.no_network_generic": "No connection (is the internet down?). Check your connection and try again.",
     "err.search_failing": "{service} stopped answering searches: your session may have expired or the internet may be down. No playlist was changed. Check {service} in Connections and try again.",
+    "err.already_open": "PlaylistTransfer is already open: look for it in the taskbar.",
     "err.startup_failed": "PlaylistTransfer could not start ({detail}).\n\nDetails were saved to:\n{log}",
     "playlist.untitled": "(untitled)",
     "playlist.liked": "Liked songs",

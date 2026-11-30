@@ -103,3 +103,89 @@ def test_the_smoke_test_ends_with_its_result_without_closing_the_window(monkeypa
     monkeypatch.setattr(main.os, "_exit", lambda c: ended.append(c))
     main.end_smoke(ok, missing)
     assert ended == [code]
+
+
+def test_opening_it_again_brings_the_open_window_to_the_front(data_dir, monkeypatch):
+    """A second copy couldn't load its page (pywebview's fixed port was taken: a blank window), and two
+    copies would write the same sessions and history. Now the second one finds the first and steps aside."""
+    import subprocess
+    import sys
+    main.release_instance()                                 # what other tests left held
+    first = main.already_open()
+    try:
+        assert first is False                                   # nobody else had it open
+        env = dict(__import__("os").environ, LOCALAPPDATA=str(data_dir.parent), PT_SMOKE="1")
+        second = subprocess.run([sys.executable, "-m", "app"], env=env, capture_output=True, text=True,
+                                timeout=60, cwd=str(main.Path(__file__).resolve().parent.parent))
+        assert second.returncode == 0, second.stderr
+        assert "Already open" in second.stdout
+        assert "already open" in (data_dir / "app.log").read_text(encoding="utf-8")
+    finally:
+        main.release_instance()
+
+
+def test_copies_with_different_data_folders_dont_see_each_other(tmp_path, monkeypatch):
+    """The tests and real_check use their own folder: they must not take the user's open app as theirs."""
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "a"))
+    try:
+        assert main.already_open() is False
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "b"))
+        assert main.already_open() is False
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "a"))
+        assert main.already_open() is True
+    finally:
+        main.release_instance()
+
+
+def test_if_the_open_window_cant_be_found_it_says_so(data_dir, monkeypatch):
+    shown = []
+    monkeypatch.setattr(main, "already_open", lambda: True)
+    monkeypatch.setattr(main, "bring_to_front", lambda: False)
+    monkeypatch.setattr(main, "show_message", lambda text: shown.append(text))
+    monkeypatch.setattr(main, "run", lambda: pytest.fail("a second copy must not open a window"))
+    root = logging.getLogger()
+    before = list(root.handlers)
+    try:
+        main.main()
+    finally:
+        for h in root.handlers[:]:
+            if h not in before:
+                h.close()
+                root.removeHandler(h)
+    assert shown and "PlaylistTransfer" in shown[0]
+
+
+@pytest.mark.parametrize("work, size", [
+    ((1920, 1032), (1120, 780)),      # 1080p at 100%: the usual size
+    ((1280, 688), (1120, 648)),       # 1080p at 150% (many laptops): 780 tall didn't fit, the buttons below were off screen
+    ((1080, 1872), (1040, 780)),      # a portrait screen: 1120 wide didn't fit
+    ((800, 560), (860, 620)),         # smaller than the minimum: the minimum (Windows lets it be moved)
+])
+def test_the_window_opens_inside_the_screen(work, size):
+    assert main.window_size(*work) == size
+
+
+def test_the_window_is_created_with_the_size_that_fits(monkeypatch, data_dir):
+    import sys
+    created = {}
+
+    class FakeWebview:
+        class FileDialog:
+            SAVE = 30
+
+        def create_window(self, *a, **kw):
+            created.update(kw)
+            return object()
+
+        def start(self, *a, **kw):
+            pass
+    monkeypatch.setitem(sys.modules, "webview", FakeWebview())
+    monkeypatch.setattr(main, "work_area", lambda: (1280, 688))
+    main.run()
+    assert (created["width"], created["height"]) == (1120, 648)
+    assert created["min_size"] == (main.MIN_WIDTH, main.MIN_HEIGHT)
+
+
+def test_the_work_area_is_read_from_windows():
+    w, h = main.work_area()
+    assert w >= 640 and h >= 480

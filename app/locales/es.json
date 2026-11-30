@@ -388,6 +388,7 @@
     "err.bad_answer": "El servicio contestó algo que no se pudo leer. Probá de nuevo en unos minutos.",
     "err.no_network_generic": "No hay conexión (¿se cortó internet?). Revisá la conexión y probá de nuevo.",
     "err.search_failing": "{service} dejó de responder a las búsquedas: puede que se haya vencido la sesión o que se haya cortado internet. No se cambió ninguna playlist. Revisá {service} en Conexiones y probá de nuevo.",
+    "err.already_open": "PlaylistTransfer ya está abierta: buscala en la barra de tareas.",
     "err.startup_failed": "PlaylistTransfer no pudo abrirse ({detail}).\n\nEl detalle quedó en:\n{log}",
     "playlist.untitled": "(sin nombre)",
     "playlist.liked": "Canciones que te gustan",

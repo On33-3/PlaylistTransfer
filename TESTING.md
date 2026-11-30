@@ -6,7 +6,7 @@ PlaylistTransfer changes people's playlists. A wrong match adds a song nobody as
 
 **At a glance** (November 2026)
 
-- **532 automated tests**, about 75 seconds on a laptop, run on every push in a clean Windows machine on GitHub Actions.
+- **541 automated tests**, about 75 seconds on a laptop, run on every push in a clean Windows machine on GitHub Actions.
 - The interface is tested **in the same engine the window uses** (Chromium, through Playwright and Edge), and design rules are measured on every screen.
 - Before each release, **the real interface runs against real accounts**, with every write blocked except inside a throwaway playlist the check creates and deletes.
 - Each release is built and opened in a clean Windows without Python before it is published, with a SHA-256 checksum.
@@ -35,7 +35,7 @@ Counts as of November 2026.
 | Connectors | Tidal and YouTube Music connectors, and the Spotify connector against a fake Spotify Web API: pagination, `429 Retry-After`, token refresh, the local OAuth (PKCE) server. | `test_connectors`, `test_spotify`, `test_auth` | 112 |
 | Interface, end to end | Every screen driven in headless Edge with Playwright, talking to the real API over the same bridge the window uses. | `tests/test_ui_*.py` | 66 |
 | Languages | Spanish and English have the same keys; English screens show no Spanish words. | `test_i18n` | 21 |
-| Packaging and startup | Icon, version info, licenses of what is bundled, package size limit, a startup failure is shown and logged, the window never reuses old copies of the UI. | `test_packaging`, `test_main` | 25 |
+| Packaging and startup | Icon, version info, licenses of what is bundled, package size limit, a startup failure is shown and logged, the window never reuses old copies of the UI. | `test_packaging`, `test_main` | 34 |
 | Tooling and static checks | The real-account check can't write outside its test playlist and test songs; the comments-only check catches any code change; the demo library behind the README screenshots keeps every status; pyflakes finds nothing. | `test_real_check`, `test_check_comments_only`, `test_demo_library`, `test_code` | 15 |
 
 ### Design rules, measured
@@ -137,6 +137,8 @@ When a change should only touch comments (translating them into English was one:
 | 105 combinations of odd values made API methods raise instead of answering, and `Api.create` was published to the page | A test that calls every public method with odd values | `test_any_request_with_odd_values_gets_an_answer_never_an_exception` |
 | The startup test crashed now and then on CI after "UI ready": closing the window from the test's thread raced with the window's own thread | CI | `test_the_smoke_test_ends_with_its_result_without_closing_the_window` |
 | Startup failed now and then: the page waited for every service before saying it was ready | Repeated startup runs | The page is ready first; a slow service is written to the log |
+| Opening the app while it was already open gave a blank second window: pywebview serves the page on a fixed port, taken by the first copy. Two copies would also write the same sessions and history | Going through what had never been tested, then reproduced with two real windows | `test_opening_it_again_brings_the_open_window_to_the_front`: now the second copy brings the open window to the front and closes |
+| With Windows' 150% scaling on a 1080p laptop (a common default), the window was taller than the screen and its bottom, with the main buttons, was out of sight | Same review, by working out the sizes (the author's screens are at 100%) | `test_the_window_opens_inside_the_screen`: the window now opens inside the screen's work area |
 
 One bug the tests could not have caught: after an update, the window (WebView2) reused a cached copy of the old page with the new scripts. The tests open the page as a file, without that cache. The author found it. Now the cache is cleared before the window opens, and `test_the_window_never_reuses_old_copies_of_the_ui` guards it.
 
@@ -146,6 +148,19 @@ One bug the tests could not have caught: after an update, the window (WebView2) 
 - Tidal and YouTube Music work through unofficial libraries. A change on their side can break them; `real_check` detects it, but nothing can prevent it.
 - The `.exe` is not signed yet, so Windows' Smart App Control blocks it, and only a signature fixes that (see the README's *Windows warnings*). It can't be reproduced on the author's PC: it runs a Windows Insider build where Smart App Control didn't block the app.
 - The real-account check uses the author's accounts, so it only covers what they have: a YouTube mix saved to the library was found by a tester, not by `real_check`.
+
+### Not tested yet
+
+Said plainly, so nobody assumes otherwise:
+
+- **Windows 10** on a real PC: CI runs on Windows Server, and the author uses Windows 11.
+- **Other people's accounts:** other countries, a YouTube account in another language (the song count of some lists is read from YouTube's text), Spotify playlists another person shares with you.
+- **Big transfers against the real services**, on purpose: the load check uses fakes. The largest real one was about 1,600 songs into Spotify, by a tester.
+- **A Spotify session expiring after 6 months**, and dropping the connection while writing: only against fakes.
+- **Signing in to YouTube Music with Firefox, Opera or Arc** for real (Vivaldi, Brave and Edge were used).
+- **Windows scaling** on a real screen above 100%: the size is computed and tested, but the author's screens are at 100%.
+- **Screen readers.** With the keyboard alone every screen works, and the confirmation closes with Escape (checked with a probe). The squares of a result can't be reached with Tab, but each one is a song that is also listed below them.
+- **Corporate networks:** a proxy or an antivirus that blocks the local ports used to sign in.
 
 ## How AI was used
 
