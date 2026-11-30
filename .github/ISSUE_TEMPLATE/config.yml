@@ -3,6 +3,9 @@ contact_links:
   - name: A security problem
     url: https://github.com/On33-3/PlaylistTransfer/security/advisories/new
     about: Report it privately, not in a public issue (see SECURITY.md).
+  - name: Questions people ask
+    url: https://github.com/On33-3/PlaylistTransfer/blob/main/FAQ.md
+    about: Safety, Windows warnings, Spotify Premium, what it can move, and more.
   - name: How it's tested
     url: https://github.com/On33-3/PlaylistTransfer/blob/main/TESTING.md
     about: The testing strategy, the risks it starts from, and the bugs found so far.

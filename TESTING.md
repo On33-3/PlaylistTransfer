@@ -6,7 +6,7 @@ PlaylistTransfer changes people's playlists. A wrong match adds a song nobody as
 
 **At a glance** (November 2026)
 
-- **529 automated tests**, about 75 seconds on a laptop, run on every push in a clean Windows machine on GitHub Actions.
+- **532 automated tests**, about 75 seconds on a laptop, run on every push in a clean Windows machine on GitHub Actions.
 - The interface is tested **in the same engine the window uses** (Chromium, through Playwright and Edge), and design rules are measured on every screen.
 - Before each release, **the real interface runs against real accounts**, with every write blocked except inside a throwaway playlist the check creates and deletes.
 - Each release is built and opened in a clean Windows without Python before it is published, with a SHA-256 checksum.
@@ -17,7 +17,7 @@ PlaylistTransfer changes people's playlists. A wrong match adds a song nobody as
 | Risk | How it's covered |
 |---|---|
 | Removing a song the user wanted | Removing requires `confirmed=True` all the way down to each connector, set only by the confirmation dialog. The playlist is read again right before removing; if it changed, nothing is removed. Other versions (live, remix, a different length) come unticked and marked; a different length also says by how much. |
-| Adding the wrong song | 139 matching scenarios. A doubtful match is never added on its own: the user decides at the end. Matching changes are compared against the author's real transfer reports (kept locally, never in the repo). |
+| Adding the wrong song | 142 matching scenarios. A doubtful match is never added on its own: the user decides at the end. Matching changes are compared against the author's real transfer reports (kept locally, never in the repo). |
 | Leaking personal data | A test fails if the app's code contains any address other than the three music services. Another fails if the repo tracks a session or preference file, and the build stops if one would end up in the package. |
 | A playlist left half-changed | A transfer stops before writing anything if the searches start failing. Once writing starts, Cancel is hidden and a service's pause can't cut it. A transfer that stops while searching resumes from where it stopped. |
 | The `.exe` not opening on someone's PC | CI builds it and opens it in a clean Windows with Python removed from `PATH`, and fails if the interface doesn't load within 2 minutes. |
@@ -31,9 +31,9 @@ Counts as of November 2026.
 | Layer | What it proves | Where | Tests |
 |---|---|---|---|
 | Matching scenarios | Same recording, other performer, other song by the same artist, live/remix/karaoke/cover, parts and sequels, featured artists. Each rule has its scenario. | `tests/test_scenarios.py`, `tests/test_matching.py` | 172 |
-| Engine and API | Transfers, resuming, duplicates across all playlists, history, first run, erase everything, malformed requests, actions at the wrong time. Uses fake services. | `test_api`, `test_transfer`, `test_resume`, `test_edge_cases`, `test_first_run`, `test_privacy`, `test_export` | 120 |
-| Connectors | Tidal and YouTube Music connectors, and the Spotify connector against a fake Spotify Web API: pagination, `429 Retry-After`, token refresh, the local OAuth (PKCE) server. | `test_connectors`, `test_spotify`, `test_auth` | 111 |
-| Interface, end to end | Every screen driven in headless Edge with Playwright, talking to the real API over the same bridge the window uses. | `tests/test_ui_*.py` | 65 |
+| Engine and API | Transfers, resuming, duplicates across all playlists, history, first run, erase everything, malformed requests, actions at the wrong time. Uses fake services. | `test_api`, `test_transfer`, `test_resume`, `test_edge_cases`, `test_first_run`, `test_privacy`, `test_export` | 121 |
+| Connectors | Tidal and YouTube Music connectors, and the Spotify connector against a fake Spotify Web API: pagination, `429 Retry-After`, token refresh, the local OAuth (PKCE) server. | `test_connectors`, `test_spotify`, `test_auth` | 112 |
+| Interface, end to end | Every screen driven in headless Edge with Playwright, talking to the real API over the same bridge the window uses. | `tests/test_ui_*.py` | 66 |
 | Languages | Spanish and English have the same keys; English screens show no Spanish words. | `test_i18n` | 21 |
 | Packaging and startup | Icon, version info, licenses of what is bundled, package size limit, a startup failure is shown and logged, the window never reuses old copies of the UI. | `test_packaging`, `test_main` | 25 |
 | Tooling and static checks | The real-account check can't write outside its test playlist and test songs; the comments-only check catches any code change; the demo library behind the README screenshots keeps every status; pyflakes finds nothing. | `test_real_check`, `test_check_comments_only`, `test_demo_library`, `test_code` | 15 |
@@ -138,7 +138,7 @@ When a change should only touch comments (translating them into English was one:
 | The startup test crashed now and then on CI after "UI ready": closing the window from the test's thread raced with the window's own thread | CI | `test_the_smoke_test_ends_with_its_result_without_closing_the_window` |
 | Startup failed now and then: the page waited for every service before saying it was ready | Repeated startup runs | The page is ready first; a slow service is written to the log |
 
-One bug the tests could not have caught: after an update, the window (WebView2) reused a cached copy of the old page with the new scripts. The tests open the page as a file, without that cache. The user found it. Now the cache is cleared before the window opens, and `test_the_window_never_reuses_old_copies_of_the_ui` guards it.
+One bug the tests could not have caught: after an update, the window (WebView2) reused a cached copy of the old page with the new scripts. The tests open the page as a file, without that cache. The author found it. Now the cache is cleared before the window opens, and `test_the_window_never_reuses_old_copies_of_the_ui` guards it.
 
 ## Known limits
 

@@ -6,7 +6,7 @@
 
 A Windows desktop app that **moves your playlists between Tidal, YouTube Music and Spotify** and **removes duplicate songs**. Free, open source and with no accounts of its own: everything happens on your computer.
 
-Also a QA portfolio project: see [how it's tested](#how-its-tested).
+Also a QA portfolio project: see [how it's tested](#how-its-tested). Questions? See the [FAQ](FAQ.md).
 
 ![Home](docs/img/en/inicio.png)
 
@@ -18,7 +18,7 @@ Also a QA portfolio project: see [how it's tested](#how-its-tested).
 
 > **Windows may warn you or block the app the first time**, because it isn't digitally signed yet. [Windows warnings](#windows-warnings) explains each one and what you can do.
 
-Works on Windows 10 and 11.
+Made for Windows 10 and 11, and tested on Windows 11.
 
 ## Windows warnings
 
@@ -41,7 +41,7 @@ PlaylistTransfer isn't digitally signed yet, so Windows may stop it the first ti
 
 ![Transfer](docs/img/en/transferir.png)
 
-**Remove duplicates.** In one playlist or all of them at once, finds the same song twice even if it's another video, a remaster or another cover. Live versions and remixes are left unchecked, and nothing is removed until you confirm.
+**Remove duplicates.** In one playlist or all of them at once, finds the same song twice even if it's another video, a remaster or the same song from another album. Live versions and remixes are left unchecked, and nothing is removed until you confirm.
 
 ![Remove duplicates](docs/img/en/repetidos.png)
 
@@ -119,9 +119,10 @@ py tools/real_check.py          # before a release: the real UI with your accoun
 - `app/ui/`: the interface (HTML, CSS and JS, no frameworks), inside a [pywebview](https://pywebview.flowrl.com/) window.
 - [`TESTING.md`](TESTING.md): how it's tested, from the risks to the bugs the automation caught.
 - [`CHANGELOG.md`](CHANGELOG.md): what changed in each version.
+- [`FAQ.md`](FAQ.md): questions people ask, answered.
 - [`SPEC.md`](SPEC.md): the plan, the phases and why each decision was made (in Spanish).
 - Code comments and docstrings are in English; the docs in `docs/`, `SPEC.md` and `CLAUDE.md` are in Spanish.
-- Releasing a version: bump the number in `app/__init__.py` and `pyproject.toml` and push the tag `vX.Y.Z`. GitHub Actions runs the tests, builds the `.exe`, checks that it opens and publishes it in Releases.
+- Releasing a version: bump the number in `app/__init__.py` and `pyproject.toml`, add its entry to `CHANGELOG.md` and push the tag `vX.Y.Z`. GitHub Actions runs the tests, builds the `.exe`, checks that it opens and publishes it in Releases.
 
 ## License
 

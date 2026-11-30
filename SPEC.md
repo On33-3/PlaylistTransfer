@@ -8,7 +8,7 @@ Una mini app de escritorio para Windows, **minimalista y linda (colores pastel)*
 2. Tenga un menú claro y simple, y **muestre en todo momento qué está pasando**: progreso y resultado de cada tema en vivo.
 3. Guarde un **historial** de lo transferido.
 4. Muestre el **estado de conexión** de cada servicio: `Tidal ✓`, `YouTube Music ✓`, `Spotify —`.
-5. Se pueda descargar desde **GitHub Releases** como `.exe`, compilado automáticamente con GitHub Actions. Más adelante, firmado con SignPath Foundation (gratis para open source).
+5. Se pueda descargar desde **GitHub Releases** como `.exe`, compilado automáticamente con GitHub Actions. Más adelante, firmado (SignPath Foundation lo rechazó el 2026-11-26 por falta de visibilidad pública; ver CLAUDE.md).
 
 ## 2. Decisiones tomadas
 | Tema | Decisión | Motivo |

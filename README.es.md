@@ -6,7 +6,7 @@
 
 Una app de escritorio para Windows que **pasa tus playlists entre Tidal, YouTube Music y Spotify** y **quita temas repetidos**. Gratis, open source y sin cuentas propias: todo pasa en tu compu.
 
-También es un proyecto de portfolio de QA: mirá [cómo se prueba](#cómo-se-prueba).
+También es un proyecto de portfolio de QA: mirá [cómo se prueba](#cómo-se-prueba). ¿Dudas? Están las [preguntas frecuentes](FAQ.es.md).
 
 ![Inicio](docs/img/es/inicio.png)
 
@@ -18,7 +18,7 @@ También es un proyecto de portfolio de QA: mirá [cómo se prueba](#cómo-se-pr
 
 > **Windows puede avisarte o bloquear la app la primera vez**, porque todavía no está firmada digitalmente. En [Avisos de Windows](#avisos-de-windows) está qué significa cada uno y qué podés hacer.
 
-Funciona en Windows 10 y 11.
+Hecha para Windows 10 y 11, y probada en Windows 11.
 
 ## Avisos de Windows
 
@@ -41,7 +41,7 @@ PlaylistTransfer todavía no está firmada digitalmente, así que Windows puede 
 
 ![Transferir](docs/img/es/transferir.png)
 
-**Quitar repetidos.** En una playlist o en todas a la vez, encuentra la misma canción dos veces aunque sea otro video, un remaster u otra portada. Las versiones en vivo o remix aparecen sin tildar, y nada se quita sin que lo confirmes.
+**Quitar repetidos.** En una playlist o en todas a la vez, encuentra la misma canción dos veces aunque sea otro video, un remaster o el mismo tema de otro álbum. Las versiones en vivo o remix aparecen sin tildar, y nada se quita sin que lo confirmes.
 
 ![Quitar repetidos](docs/img/es/repetidos.png)
 
@@ -119,9 +119,10 @@ py tools/real_check.py          # antes de publicar: la UI real con tus cuentas 
 - `app/ui/`: la interfaz (HTML, CSS y JS, sin frameworks), dentro de una ventana de [pywebview](https://pywebview.flowrl.com/).
 - [`TESTING.md`](TESTING.md): cómo se prueba, de los riesgos a los errores que encontró la automatización (en inglés).
 - [`CHANGELOG.md`](CHANGELOG.md): qué cambió en cada versión (en inglés).
+- [`FAQ.es.md`](FAQ.es.md): las preguntas que suelen hacer, respondidas.
 - [`SPEC.md`](SPEC.md): el plan, las fases y por qué se decidió cada cosa.
 - Los comentarios y docstrings del código están en inglés; `docs/`, `SPEC.md` y `CLAUDE.md`, en castellano.
-- Publicar una versión: subí el número en `app/__init__.py` y creá el tag `vX.Y.Z`. GitHub Actions corre los tests, compila el `.exe`, prueba que abra y lo publica en Releases.
+- Publicar una versión: subí el número en `app/__init__.py` y `pyproject.toml`, sumá su entrada en `CHANGELOG.md` y creá el tag `vX.Y.Z`. GitHub Actions corre los tests, compila el `.exe`, prueba que abra y lo publica en Releases.
 
 ## Licencia
 
