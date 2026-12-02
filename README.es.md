@@ -53,7 +53,7 @@ PlaylistTransfer todavía no está firmada digitalmente, así que Windows puede 
 
 Las pruebas parten de los riesgos: quitar una canción que querías, agregar la equivocada, filtrar datos personales, dejar una playlist a medias o que el `.exe` no abra en otra PC.
 
-- **Más de 500 tests automatizados en cada cambio**, en GitHub Actions: las reglas del matching, el motor, los conectores (Spotify contra una Web API falsa) y cada pantalla de punta a punta con Playwright.
+- **Más de 500 tests automatizados en cada cambio del código**, en GitHub Actions: las reglas del matching, el motor, los conectores (Spotify contra una Web API falsa) y cada pantalla de punta a punta con Playwright.
 - **Una prueba con cuentas reales antes de cada versión** (`tools/real_check.py`): en cada servicio quita repetidos de verdad en una playlist descartable, y un guardia bloquea cualquier otro cambio, salvo marcar y desmarcar dos canciones de prueba como «Me gusta».
 - **Normas de diseño medidas, no a ojo:** tamaños, íconos centrados y ningún texto cortado en cada pantalla, también en la ventana más chica.
 - **Cada error encontrado suma un test que ahora lo impide.** [TESTING.md](TESTING.md) (en inglés) los lista, con quién o qué encontró cada uno.
