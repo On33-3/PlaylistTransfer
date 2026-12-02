@@ -26,7 +26,7 @@ To see what a transfer would do without changing anything, use **Preview without
 
 ### A song wasn't found, or came marked with "?". Why?
 
-On purpose, the app would rather say "not found" than add the wrong song. A "?" means it found something that may be another version (live, acoustic, remix, or the same song by another artist): it isn't added on its own, and at the end you decide with **+ Add anyway**. [How it decides it's "the same song"](README.md#how-it-decides-its-the-same-song) explains the rules.
+On purpose, the app would rather say "not found" than add the wrong song. A "?" means it found something that may be another version (live, acoustic or remix): it isn't added on its own, and at the end you decide with **+ Add anyway**. [How it decides it's "the same song"](README.md#how-it-decides-its-the-same-song) explains the rules.
 
 ### Why is it slow with a big playlist?
 
@@ -48,7 +48,7 @@ No. You sign in on each service's own page:
 
 - **Tidal:** you confirm a code on Tidal's site.
 - **Spotify:** Spotify's official sign-in, through the app you create in its dashboard.
-- **YouTube Music:** your browser opens with a separate profile; you sign in there, and the app keeps only the cookies YouTube Music needs. Your normal browser profile isn't touched.
+- **YouTube Music:** your browser opens with a separate profile; you sign in there, and the app keeps that profile's youtube.com cookies. Your normal profile isn't used. **Firefox is the exception:** the app reads (without changing anything) the youtube.com cookies of your normal Firefox profile.
 
 ### Where is my data, and who can see it?
 
@@ -62,7 +62,7 @@ The code is public, and every download is built by GitHub Actions from it, with 
 
 ### Windows says it may be dangerous. Is it a virus?
 
-No: Windows warns about it because it isn't digitally signed yet. A signature costs money every year, and the free programs for open source projects ask for more public visibility first. The README's [Windows warnings](README.md#windows-warnings) explains each warning and how to check your download (checksum, build log, VirusTotal).
+No: Windows warns about it because it isn't digitally signed yet. A signature costs money every year, and the free program for open source projects it applied to (SignPath Foundation) asked for more public visibility first. The README's [Windows warnings](README.md#windows-warnings) explains each warning and how to check your download (checksum, build log, VirusTotal).
 
 ### Smart App Control blocks it and there's no "Run anyway". What can I do?
 
@@ -76,11 +76,11 @@ It's made for Windows 10 and 11, and tested on Windows 11. It needs Microsoft Ed
 
 ### Why does Spotify need Premium and my own app?
 
-Those are Spotify's rules since 2026, not the app's: the owner of a developer app needs Premium, and each app has up to 5 users. The app walks you through creating yours in **Connections › Spotify › Set up**; it takes a few minutes and is free.
+Those are Spotify's rules since 2026, not the app's: the owner of a developer app needs Premium, and each app has up to 5 users. The app walks you through creating yours in **Connections › Spotify › Set up**; it's free.
 
 ### Is this allowed by the services?
 
-Spotify is used through its official API, with the app you create. Tidal and YouTube Music don't offer a public API for this, so the app uses two community libraries that many projects use ([tidalapi](https://github.com/tamland/python-tidal) and [ytmusicapi](https://github.com/sigma67/ytmusicapi)). The app only works with your own library, signed in as you, at a slow pace. Read each service's terms if you have doubts: using the app is your decision. PlaylistTransfer isn't affiliated with Tidal, Google or Spotify.
+Spotify is used through its official API, with the app you create. Tidal and YouTube Music are used through two **unofficial** community libraries: [tidalapi](https://github.com/tamland/python-tidal) and [ytmusicapi](https://github.com/sigma67/ytmusicapi). They aren't made or endorsed by those services, and a change on their side can stop them from working. The app only works with your own library, signed in as you, at a slow pace. Read each service's terms if you have doubts: using the app is your decision. PlaylistTransfer isn't affiliated with Tidal, Google or Spotify.
 
 ### A service changed and something stopped working.
 

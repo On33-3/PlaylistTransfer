@@ -54,7 +54,7 @@ PlaylistTransfer isn't digitally signed yet, so Windows may stop it the first ti
 The testing starts from the risks: removing a song you wanted, adding the wrong one, leaking personal data, leaving a playlist half-changed, or an `.exe` that doesn't open on someone else's PC.
 
 - **500+ automated tests on every push**, in GitHub Actions: the matching rules, the engine, the connectors (Spotify against a fake Web API) and every screen end to end with Playwright.
-- **A check with real accounts before each release** (`tools/real_check.py`): on each service it removes duplicates for real in a throwaway playlist, and a guard blocks any write outside it.
+- **A check with real accounts before each release** (`tools/real_check.py`): on each service it removes duplicates for real in a throwaway playlist, and a guard blocks any other write, except liking and unliking two test songs.
 - **Design rules measured, not eyeballed:** sizes, centered icons and no cut-off text on every screen, also at the smallest window size.
 - **Every bug found gets a test that now guards it.** [TESTING.md](TESTING.md) lists them, with who or what found each one.
 

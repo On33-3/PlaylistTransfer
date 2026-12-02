@@ -8,7 +8,7 @@ PlaylistTransfer changes people's playlists. A wrong match adds a song nobody as
 
 - **541 automated tests**, about 75 seconds on a laptop, run on every push in a clean Windows machine on GitHub Actions.
 - The interface is tested **in the same engine the window uses** (Chromium, through Playwright and Edge), and design rules are measured on every screen.
-- Before each release, **the real interface runs against real accounts**, with every write blocked except inside a throwaway playlist the check creates and deletes.
+- Before each release, **the real interface runs against real accounts**, with every write blocked except inside a throwaway playlist the check creates and deletes, and liking and unliking two test songs.
 - Each release is built and opened in a clean Windows without Python before it is published, with a SHA-256 checksum.
 - A **load check** runs libraries of 5,000 to 30,000 songs and a history of a million through the real engine, API and window.
 
@@ -157,9 +157,9 @@ Said plainly, so nobody assumes otherwise:
 - **Other people's accounts:** other countries, a YouTube account in another language (the song count of some lists is read from YouTube's text), Spotify playlists another person shares with you.
 - **Big transfers against the real services**, on purpose: the load check uses fakes. The largest real one was about 1,600 songs into Spotify, by a tester.
 - **A Spotify session expiring after 6 months**, and dropping the connection while writing: only against fakes.
-- **Signing in to YouTube Music with Firefox, Opera or Arc** for real (Vivaldi, Brave and Edge were used).
+- **Signing in to YouTube Music with Chrome, Firefox, Opera or Arc.** Vivaldi was used by the author and Brave by a tester, with real accounts. With Edge (and again with Vivaldi and Brave, 2026-12-02) the app's sign-in code was run without an account: it opened the browser with a throwaway profile, read YouTube's visitor cookies and closed it.
 - **Windows scaling** on a real screen above 100%: the size is computed and tested, but the author's screens are at 100%.
-- **Screen readers.** With the keyboard alone every screen works, and the confirmation closes with Escape (checked with a probe). The squares of a result can't be reached with Tab, but each one is a song that is also listed below them.
+- **Screen readers.** With the keyboard alone, two whole tasks were done against the fake services, by a script run once (2026-12-02): a transfer preview, and removing duplicates (Escape cancels the confirmation). Other tasks weren't done that way. The squares of a result can't be reached with Tab, but each one is a song that is also listed below them.
 - **Corporate networks:** a proxy or an antivirus that blocks the local ports used to sign in.
 
 ## How AI was used

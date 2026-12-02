@@ -26,7 +26,7 @@ Para ver qué haría una transferencia sin cambiar nada, usá **Probar sin cambi
 
 ### Un tema no se encontró, o quedó con «?». ¿Por qué?
 
-A propósito: la app prefiere decir «no encontrado» antes que agregar la canción equivocada. Un «?» quiere decir que encontró algo que puede ser otra versión (en vivo, acústica, remix, o la misma canción de otro artista): no se agrega sola, y al final decidís vos con **+ Agregar igual**. [Cómo decide si es "la misma canción"](README.es.md#cómo-decide-si-es-la-misma-canción) explica las reglas.
+A propósito: la app prefiere decir «no encontrado» antes que agregar la canción equivocada. Un «?» quiere decir que encontró algo que puede ser otra versión (en vivo, acústica o remix): no se agrega sola, y al final decidís vos con **+ Agregar igual**. [Cómo decide si es "la misma canción"](README.es.md#cómo-decide-si-es-la-misma-canción) explica las reglas.
 
 ### ¿Por qué tarda con una playlist grande?
 
@@ -48,7 +48,7 @@ No. Iniciás sesión en la página de cada servicio:
 
 - **Tidal:** confirmás un código en la página de Tidal.
 - **Spotify:** el inicio de sesión oficial de Spotify, con la app que creás en su panel.
-- **YouTube Music:** se abre tu navegador con un perfil aparte; iniciás sesión ahí y la app guarda solo las cookies que necesita YouTube Music. Tu perfil de siempre no se toca.
+- **YouTube Music:** se abre tu navegador con un perfil aparte; iniciás sesión ahí y la app guarda las cookies de youtube.com de ese perfil. Tu perfil de siempre no se usa. **Firefox es la excepción:** la app lee (sin cambiar nada) las cookies de youtube.com de tu perfil normal de Firefox.
 
 ### ¿Dónde quedan mis datos y quién los ve?
 
@@ -62,7 +62,7 @@ El código es público, y cada descarga la arma GitHub Actions a partir de él, 
 
 ### Windows dice que puede ser peligrosa. ¿Es un virus?
 
-No: Windows avisa porque todavía no está firmada digitalmente. Una firma se paga todos los años, y los programas gratuitos para proyectos de código abierto piden antes más visibilidad pública. En el README, [Avisos de Windows](README.es.md#avisos-de-windows) explica cada aviso y cómo comprobar tu descarga (código SHA-256, registro del armado, VirusTotal).
+No: Windows avisa porque todavía no está firmada digitalmente. Una firma se paga todos los años, y el programa gratuito para proyectos de código abierto al que se postuló (SignPath Foundation) pidió antes más visibilidad pública. En el README, [Avisos de Windows](README.es.md#avisos-de-windows) explica cada aviso y cómo comprobar tu descarga (código SHA-256, registro del armado, VirusTotal).
 
 ### El Control inteligente de aplicaciones la bloquea y no hay «Ejecutar de todas formas». ¿Qué hago?
 
@@ -76,11 +76,11 @@ Está hecha para Windows 10 y 11, y probada en Windows 11. Necesita Microsoft Ed
 
 ### ¿Por qué Spotify pide Premium y una app propia?
 
-Son reglas de Spotify desde 2026, no de la app: el dueño de una app de desarrollador necesita Premium, y cada app tiene hasta 5 usuarios. La app te guía para crear la tuya en **Conexiones › Spotify › Configurar**; lleva unos minutos y es gratis.
+Son reglas de Spotify desde 2026, no de la app: el dueño de una app de desarrollador necesita Premium, y cada app tiene hasta 5 usuarios. La app te guía para crear la tuya en **Conexiones › Spotify › Configurar**; es gratis.
 
 ### ¿Los servicios lo permiten?
 
-Spotify se usa con su API oficial, con la app que creás vos. Tidal y YouTube Music no ofrecen una API pública para esto, así que la app usa dos librerías de la comunidad que usan muchos proyectos ([tidalapi](https://github.com/tamland/python-tidal) y [ytmusicapi](https://github.com/sigma67/ytmusicapi)). La app solo trabaja con tu propia biblioteca, con tu sesión y a un ritmo lento. Si tenés dudas, leé los términos de cada servicio: usar la app es tu decisión. PlaylistTransfer no está afiliado a Tidal, Google ni Spotify.
+Spotify se usa con su API oficial, con la app que creás vos. Tidal y YouTube Music se usan con dos librerías **no oficiales** de la comunidad: [tidalapi](https://github.com/tamland/python-tidal) y [ytmusicapi](https://github.com/sigma67/ytmusicapi). No las hacen ni las respaldan esos servicios, y un cambio de su lado puede hacer que dejen de andar. La app solo trabaja con tu propia biblioteca, con tu sesión y a un ritmo lento. Si tenés dudas, leé los términos de cada servicio: usar la app es tu decisión. PlaylistTransfer no está afiliado a Tidal, Google ni Spotify.
 
 ### Un servicio cambió algo y dejó de andar.
 

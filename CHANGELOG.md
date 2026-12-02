@@ -2,6 +2,10 @@
 
 What changed in each version. Up to v0.3.14 the app was published privately; v0.4.0 is the first public release, under the GPL-3.0.
 
+## Unreleased
+
+- **SECURITY.md and the FAQ corrected:** they said your normal browser profile is never touched when signing in to YouTube Music. That isn't true for Firefox, where the app reads (without changing) the youtube.com cookies of your normal profile. The app itself hasn't changed.
+
 ## v0.4.2 (2026-11-30)
 
 - **Remove duplicates: titles one letter apart are never ticked.** "Black Night" and "Black Knight" by the same artist could be taken as the same song and ticked to remove; a typo and another song look the same, so now they're shown as a possible duplicate, unticked, and you decide.
