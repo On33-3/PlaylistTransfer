@@ -79,6 +79,7 @@ def show_message(text: str, flags: int = 0x40) -> None:
 # searches. The tests and real_check use their own folder, so they never take the user's open app as theirs.
 _instance_locks: list = []
 ERROR_ALREADY_EXISTS = 183
+ALREADY_OPEN_CODE = 3                  # exit code of the automated test when another copy is open: it opened nothing
 
 
 def already_open() -> bool:
@@ -111,19 +112,70 @@ def release_instance() -> None:
         ctypes.WinDLL("kernel32").CloseHandle(wintypes.HANDLE(_instance_locks.pop()))
 
 
+def _program_of(pid: int) -> str:
+    """The path of the program a process runs, in lowercase. Empty if it can't be read."""
+    import ctypes
+    from ctypes import wintypes
+    kernel32 = ctypes.WinDLL("kernel32")
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel32.QueryFullProcessImageNameW.argtypes = (wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR,
+                                                    ctypes.POINTER(wintypes.DWORD))
+    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    process = kernel32.OpenProcess(0x1000, False, pid)       # PROCESS_QUERY_LIMITED_INFORMATION
+    if not process:
+        return ""
+    try:
+        size = wintypes.DWORD(32768)
+        path = ctypes.create_unicode_buffer(size.value)
+        return path.value.lower() if kernel32.QueryFullProcessImageNameW(process, 0, path, ctypes.byref(size)) else ""
+    finally:
+        kernel32.CloseHandle(process)
+
+
+def find_window(title: str, exe: str | None = None) -> int | None:
+    """The window with that exact title that belongs to this same program (or to `exe`). A folder called
+    PlaylistTransfer can have the same title: it isn't the app."""
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.WinDLL("user32")
+    program = os.path.normcase(exe).lower() if exe else _program_of(os.getpid())
+    found: list[int] = []
+    callback = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user32.EnumWindows.argtypes = (callback, wintypes.LPARAM)
+    user32.GetWindowTextW.argtypes = (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)
+    user32.GetWindowThreadProcessId.argtypes = (wintypes.HWND, ctypes.POINTER(wintypes.DWORD))
+
+    def look(hwnd, _):
+        text = ctypes.create_unicode_buffer(256)
+        user32.GetWindowTextW(hwnd, text, 256)
+        if text.value != title:
+            return True
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if program and _program_of(pid.value) == program:
+            found.append(hwnd)
+            return False
+        return True
+    user32.EnumWindows(callback(look), 0)
+    return found[0] if found else None
+
+
 def bring_to_front() -> bool:
     """Shows the window that is already open (restored if minimized). False if it can't be found."""
     try:
         import ctypes
-        user32 = ctypes.windll.user32
-    except (AttributeError, OSError):
+        from ctypes import wintypes
+        hwnd = find_window(TITLE)
+        user32 = ctypes.WinDLL("user32")
+    except (AttributeError, OSError):    # not Windows
         return False
-    hwnd = user32.FindWindowW(None, TITLE)
     if not hwnd:
         return False
-    if user32.IsIconic(hwnd):
-        user32.ShowWindow(hwnd, 9)       # SW_RESTORE
-    user32.SetForegroundWindow(hwnd)
+    handle = wintypes.HWND(hwnd)
+    if user32.IsIconic(handle):
+        user32.ShowWindow(handle, 9)     # SW_RESTORE
+    user32.SetForegroundWindow(handle)
     return True
 
 
@@ -184,12 +236,14 @@ def end_smoke(ok: bool, missing: list[str]) -> None:
 def main() -> None:
     setup_logging()
     if already_open():
+        if os.environ.get("PT_SMOKE") == "1":      # it opened nothing: not a pass, and nobody's windows are moved
+            logging.getLogger(__name__).info("Startup test: the app was already open, nothing was tested")
+            print("Already open", flush=True)
+            sys.exit(ALREADY_OPEN_CODE)
         found = bring_to_front()
         logging.getLogger(__name__).info("The app was already open: %s", "brought it to the front" if found
                                          else "its window wasn't found, said so")
-        if os.environ.get("PT_SMOKE") == "1":
-            print("Already open", flush=True)
-        elif not found:
+        if not found:
             from app.i18n import t as tr
             show_message(tr("err.already_open"))
         return

@@ -69,3 +69,19 @@ def test_a_dry_run_still_works_and_changes_nothing(tmp_path):
     attempts = guard(api)
     r = api._jobs.wait(api.start_transfer("tidal", "ytmusic", "src", [{"name": "Nueva", "id": None}], True)["job"])
     assert r["state"] == "done" and r["result"]["dry_run"] and yt.calls == [] and attempts == []
+
+
+def test_the_window_step_fails_if_the_app_was_already_open(tmp_path, monkeypatch):
+    """With the app open, the second copy opens nothing: that step used to pass without having opened the window."""
+    import pytest
+
+    from app import main
+    from tools.real_check import smoke
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    main.release_instance()
+    assert main.already_open() is False
+    try:
+        with pytest.raises(AssertionError, match="already open"):
+            smoke()
+    finally:
+        main.release_instance()

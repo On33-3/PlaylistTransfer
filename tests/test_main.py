@@ -105,7 +105,7 @@ def test_the_smoke_test_ends_with_its_result_without_closing_the_window(monkeypa
     assert ended == [code]
 
 
-def test_opening_it_again_brings_the_open_window_to_the_front(data_dir, monkeypatch):
+def test_a_second_copy_steps_aside(data_dir, monkeypatch):
     """A second copy couldn't load its page (pywebview's fixed port was taken: a blank window), and two
     copies would write the same sessions and history. Now the second one finds the first and steps aside."""
     import subprocess
@@ -117,7 +117,8 @@ def test_opening_it_again_brings_the_open_window_to_the_front(data_dir, monkeypa
         env = dict(__import__("os").environ, LOCALAPPDATA=str(data_dir.parent), PT_SMOKE="1")
         second = subprocess.run([sys.executable, "-m", "app"], env=env, capture_output=True, text=True,
                                 timeout=60, cwd=str(main.Path(__file__).resolve().parent.parent))
-        assert second.returncode == 0, second.stderr
+        # The automated test tells it apart (it opened nothing) and never moves the person's windows
+        assert second.returncode == main.ALREADY_OPEN_CODE != 0, second.stderr
         assert "Already open" in second.stdout
         assert "already open" in (data_dir / "app.log").read_text(encoding="utf-8")
     finally:
@@ -189,3 +190,44 @@ def test_the_window_is_created_with_the_size_that_fits(monkeypatch, data_dir):
 def test_the_work_area_is_read_from_windows():
     w, h = main.work_area()
     assert w >= 640 and h >= 480
+
+
+def test_opening_it_again_brings_the_open_window_to_the_front(data_dir, monkeypatch):
+    fronted = []
+    monkeypatch.delenv("PT_SMOKE", raising=False)
+    monkeypatch.setattr(main, "already_open", lambda: True)
+    monkeypatch.setattr(main, "bring_to_front", lambda: fronted.append(1) or True)
+    monkeypatch.setattr(main, "show_message", lambda text: pytest.fail("the window was found: nothing to say"))
+    monkeypatch.setattr(main, "run", lambda: pytest.fail("a second copy must not open a window"))
+    root = logging.getLogger()
+    before = list(root.handlers)
+    try:
+        main.main()
+    finally:
+        for h in root.handlers[:]:
+            if h not in before:
+                h.close()
+                root.removeHandler(h)
+    assert fronted == [1]
+
+
+def test_another_programs_window_with_the_same_title_is_not_taken_as_the_app():
+    """A folder called PlaylistTransfer can have that exact title: only a window of this same program counts.
+    (The window here is never shown.)"""
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.WinDLL("user32")
+    user32.CreateWindowExW.restype = wintypes.HWND
+    user32.CreateWindowExW.argtypes = (wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD,
+                                       ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.HWND,
+                                       wintypes.HMENU, wintypes.HINSTANCE, wintypes.LPVOID)
+    user32.DestroyWindow.argtypes = (wintypes.HWND,)
+    title = "PlaylistTransfer test window"
+    hwnd = user32.CreateWindowExW(0, "STATIC", title, 0, 0, 0, 10, 10, None, None, None, None)
+    assert hwnd
+    try:
+        assert main.find_window(title) == hwnd
+        assert main.find_window(title, exe="C:/Windows/explorer.exe") is None
+    finally:
+        user32.DestroyWindow(hwnd)
+    assert main.find_window(title) is None

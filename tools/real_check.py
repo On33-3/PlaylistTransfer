@@ -240,7 +240,9 @@ class Skip(str):
 def smoke() -> str:
     env = dict(os.environ, PT_SMOKE="1")
     r = subprocess.run([sys.executable, "-m", "app"], cwd=ROOT, env=env, timeout=90, capture_output=True)
+    assert b"Already open" not in r.stdout, "the app was already open, so the window wasn't tested: close it and run again"
     assert r.returncode == 0, f"the window exited with code {r.returncode}: see app.log"
+    assert b"UI ready" in r.stdout, "the window closed without saying it was ready: see app.log"
     return ""
 
 
