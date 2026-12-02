@@ -112,17 +112,17 @@ def main() -> int:
 
     def transfer_new():
         r = wait(api, api.start_transfer("tidal", "ytmusic", "big", [{"name": "New", "id": None}])["job"])
-        t, repeated = r["result"]["targets"][0], r["result"]["summary"]["repeated"]
-        assert t["added"] + repeated == SONGS, (t, repeated)
-        # Made-up titles one letter apart by similar artists ("Secret River Reprise" / "Sweet River Reprise")
-        # count as the same song: see "Titles one letter apart" in tests/test_scenarios.py
-        return f"{t['added']} added to a new playlist, {repeated} taken as repeated (titles one letter apart)"
+        t, s = r["result"]["targets"][0], r["result"]["summary"]
+        assert t["added"] + s["skipped"] == SONGS and s["repeated"] == 0, (t, s)
+        # Made-up alike titles by similar artists ("Secret River Reprise" / "Sweet River Reprise") are left to
+        # decide, never taken as the same song: see "titles one letter apart" in tests/test_transfer.py
+        return f"{t['added']} added to a new playlist, {s['skipped']} left to decide (alike titles)"
     b.step(f"Transfer {SONGS} songs to a new playlist", 120, transfer_new)
 
     def transfer_half():
         r = wait(api, api.start_transfer("tidal", "ytmusic", "big", [{"name": "Half there", "id": "half"}])["job"])
         t = r["result"]["targets"][0]
-        assert t["added"] + t["already"] + t["versions"] + r["result"]["summary"]["repeated"] >= SONGS - 60, t
+        assert t["added"] + t["already"] + t["versions"] + r["result"]["summary"]["skipped"] == SONGS, t
         return f"{t['added']} added, {t['already'] + t['versions']} already there"
     b.step(f"Transfer {SONGS} songs into a playlist that has half of them", 120, transfer_half)
 

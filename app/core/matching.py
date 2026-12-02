@@ -520,13 +520,15 @@ class SongIndex:
                 if (letters ^ other_letters).bit_count() <= unmatched and (other == key or _ratio(key, other) >= SAME_TITLE):
                     yield other
 
-    def first_match(self, song: Song) -> Song | None:
-        """The first song in the list that is the same as `song`, or None."""
+    def first_match(self, song: Song, same_title: bool = False) -> Song | None:
+        """The first song in the list that is the same as `song`, or None. With `same_title`, the ones whose
+        title is only alike ("Black Night" / "Black Knight") don't count."""
         spots = set(self._ids.get(song.id or "", ())) | set(self._isrcs.get((song.isrc or "").upper(), ()))
         for key in _title_keys(song.title or ""):
             for other in self._similar_keys(key):
                 spots.update(self._keys[other])
-        return next((self._songs[i] for i in sorted(spots) if same_song(song, self._songs[i])), None)
+        return next((self._songs[i] for i in sorted(spots) if same_song(song, self._songs[i])
+                     and not (same_title and _only_alike_titles(song, self._songs[i]))), None)
 
 
 def _letters(key: str) -> int:

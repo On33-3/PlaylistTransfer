@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from tests.fakes import S
-from tests.ui_helpers import make_api, open_page, shot, transfer, doubtful_setup, run_live
+from tests.ui_helpers import check, make_api, open_page, shot, transfer, doubtful_setup, run_live
 
 
 def test_transfer_live_then_add_another_artist(browser, tmp_path):
@@ -367,3 +367,20 @@ def test_the_result_says_from_which_service_and_playlist_to_which(browser, tmp_p
     detail = page.inner_text("#done-detail")
     assert detail.startswith("Desde «Favoritas» de Tidal:\nA «Para correr» en YouTube Music: agregaste 1 tema")
     assert errors == []
+
+
+def test_a_title_one_letter_apart_is_decided_at_the_end(browser, tmp_path):
+    api, tidal, yt = make_api(tmp_path)
+    tidal.add_playlist("live", "Rock", [S("Black Knight", "Deep Purple", dur=208, id="k1")])
+    yt.catalog.append(S("Black Knight", "Deep Purple", dur=208, id="y-knight"))
+    yt.add_playlist("dst", "Rock", [S("Black Night", "Deep Purple", dur=208, id="y-night")])
+    page, errors = open_page(browser, api)
+    run_live(page)
+    assert page.locator("#review-list li").count() == 1
+    row = page.inner_text("#review-list li")
+    assert "Black Night" in row and "Agregar igual" in row
+    assert check(page, "transferir") == []
+    shot(page, "transferir-titulo-parecido")
+    page.click("#review-list [data-add-doubtful]")
+    page.wait_for_selector("#review-list .done")
+    assert [s.id for s in yt.songs("dst")] == ["y-night", "y-knight"] and errors == []

@@ -29,6 +29,9 @@ ADDABLE = (OK, DOUBTFUL)
 # Why a version is not added (internal codes, never shown): another one of the same song was
 # already in the destination, or the source had it repeated
 ALREADY_THERE, REPEATED_IN_SOURCE = "already_there", "repeated_in_source"
+# A title that is only alike ("Black Night" / "Black Knight") is there or goes already: a typo or another
+# song, the letters can't tell. Not added on its own: it becomes a "?" and the person decides at the end
+ALIKE_TITLE = "alike_title"
 
 Emit = Callable[[dict], None]
 
@@ -55,6 +58,7 @@ class TrackResult:
     score: float
     status: str                                  # ok / doubtful / doubtful skipped / not found
     alternatives: list[Song] = field(default_factory=list)
+    before_alike: str | None = None              # its status where it was added, if some destination has an alike title
 
 
 @dataclass
@@ -128,18 +132,25 @@ def match_all(songs: list[Song], dest: Connector, emit: Emit, cancel: threading.
     return results
 
 
-def plan_target(found: list[Song], current: list[Song]) -> tuple[list[Song], list[Song], list[tuple[Song, Song, str]]]:
-    """(to add, already there, another version was already there). The same as the console script."""
+def plan_target(found: list[Song], current: list[Song],
+                alike_too: bool = False) -> tuple[list[Song], list[Song], list[tuple[Song, Song, str]]]:
+    """(to add, already there, another version was already there). The same as the console script, except that
+    an only alike title doesn't count as the same song: it's left to decide, or added with `alike_too` (the
+    person asked for it)."""
     to_add: list[Song] = []
     already: list[Song] = []
     versions: list[tuple[Song, Song, str]] = []
     in_destination, queued = SongIndex(current), SongIndex()
     for m in found:
-        twin = in_destination.first_match(m)
+        twin = in_destination.first_match(m, same_title=True)
         if twin is None:
-            twin = queued.first_match(m)
+            twin = queued.first_match(m, same_title=True)
             if twin is not None:
                 versions.append((m, twin, REPEATED_IN_SOURCE))
+                continue
+            twin = None if alike_too else in_destination.first_match(m) or queued.first_match(m)
+            if twin is not None:
+                versions.append((m, twin, ALIKE_TITLE))
                 continue
         elif twin.id == m.id:
             already.append(m)
@@ -244,11 +255,17 @@ def _write_target(source: Connector, dest: Connector, target: Target, tracks: li
     for t in tracks:
         if t.match is not None and id(t.match) in present:
             twin, why = next(((w, y) for m, w, y in versions if m is t.match), (None, ALREADY_THERE))
+            if why == ALIKE_TITLE:
+                if t.before_alike is None:
+                    t.before_alike, t.status = t.status, DOUBTFUL_SKIPPED
+                emit({"type": "alike", "n": t.n, "target": target.name, "as": song_dict(twin)})
+                continue
             # another version of the same song higher up in the source: repeated, not "already there"
             emit({"type": "repeated" if why == REPEATED_IN_SOURCE else "already", "n": t.n, "target": target.name,
                   "as": song_dict(twin) if twin is not None else None})
     emit({"type": "target", "name": target.name, "url": res.url, "created": res.created, "dry_run": dry_run,
-          "added": len(to_add), "already": len(already), "versions": len(versions)})
+          "added": len(to_add), "already": len(already),
+          "versions": sum(1 for _, _, why in versions if why != ALIKE_TITLE)})
     return res
 
 

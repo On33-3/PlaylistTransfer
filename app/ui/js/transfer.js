@@ -168,7 +168,9 @@ function trackHTML(e) {
   const s = e.song, m = e.match;
   let note = "";
   if (e.status === "dudoso_omitido" && m) {
-    note = t(state.transfer?.dryRun ? "transfer.note_skipped_dry" : "transfer.note_skipped", { title: m.title, artist: m.artist || "?" });
+    const dry = state.transfer?.dryRun ? "_dry" : "";
+    note = e.alike ? t(`transfer.note_alike${dry}`, { title: m.title, artist: m.artist || "?", other: e.alike.title })
+      : t(`transfer.note_skipped${dry}`, { title: m.title, artist: m.artist || "?" });
   }
   if (e.status === "no_encontrado") note = e.alternatives?.length ? t("transfer.note_miss_alts") : t("transfer.note_miss");
   if (e.status === "repetido") note = e.as ? t("transfer.note_repeated_as", { title: e.as.title }) : t("transfer.note_repeated");
@@ -282,10 +284,19 @@ function onTransferEvent(tr, e) {
     setBigTile(e.n, e.status, e.song);
     if (tr.rows[e.n]) tr.rows[e.n].innerHTML = trackHTML(e);
     $("#count").textContent = e.n; showCounts(tr); updateEta(tr, e.n);
+  } else if (e.type === "alike") {
+    // only an alike title is there ("Black Night" / "Black Knight"): a "?", decided at the end
+    const prev = tr.tracks[e.n]; if (!prev || prev.alike) return;
+    tr.n[CLASS[prev.status]]--; tr.n[CLASS.dudoso_omitido]++;
+    const upd = { ...prev, status: "dudoso_omitido", as: null, alike: e.as };
+    tr.tracks[e.n] = upd;
+    setBigTile(e.n, upd.status, prev.song);
+    if (tr.rows[e.n]) tr.rows[e.n].innerHTML = trackHTML(upd);
+    showCounts(tr);
   } else if (e.type === "already" || e.type === "repeated") {
     // "already there" in the destination, or repeated higher up in the source: not added (again)
     const status = e.type === "already" ? "ya_estaba" : "repetido";
-    const prev = tr.tracks[e.n]; if (!prev || prev.status === status) return;
+    const prev = tr.tracks[e.n]; if (!prev || prev.status === status || prev.alike) return;
     tr.n[CLASS[prev.status]]--; tr.n[CLASS[status]]++;
     const upd = { ...prev, status, as: e.as };
     tr.tracks[e.n] = upd;

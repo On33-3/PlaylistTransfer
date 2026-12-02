@@ -8,9 +8,9 @@ from app.api.base import ApiBase, _artist, _number, _remember
 from app.connectors import registry
 from app.connectors.base import Connector, ConnectorError
 from app.core.matching import DOUBTFUL, NOT_FOUND, OK
-from app.core.transfer import (ALREADY, ALREADY_THERE, DOUBTFUL_SKIPPED, REPEATED, REPEATED_IN_SOURCE, PartialTransfer,
-                               Target, TargetResult, TransferResult, already_there, ensure_playlist, plan_target,
-                               run_transfer, song_dict, summary)
+from app.core.transfer import (ALIKE_TITLE, ALREADY, ALREADY_THERE, DOUBTFUL_SKIPPED, REPEATED, REPEATED_IN_SOURCE,
+                               PartialTransfer, Target, TargetResult, TransferResult, already_there, ensure_playlist,
+                               plan_target, run_transfer, song_dict, summary)
 from app.i18n import t as tr
 from app.jobs import unexpected_message
 from app.storage.history import Operation, TrackRecord
@@ -108,24 +108,31 @@ class TransfersApi(ApiBase):
             added_total = already_total = 0
             added_ns: set[int] = set()
             for t in result.targets:
+                # One with an alike title is only pending where that title was: elsewhere it was added
+                alike = {id(m) for m, _, why in t.versions if why == ALIKE_TITLE}
+                here = [x for x in tracks if x.before_alike is None or id(x.match) in alike]
+                if not here:
+                    continue
                 current: list = []
                 if t.target.id is not None:
                     _, current = dst.read(t.target.id)
-                to_add, already, versions = plan_target([x.match for x in tracks], current)
+                to_add, already, versions = plan_target([x.match for x in here], current, alike_too=True)
                 if to_add:
                     self._ensure_playlist(dst, t, result)
                     dst.add(t.target.id, to_add)
                 present = {id(m) for m in to_add}
                 records = [TrackRecord(x.n, DOUBTFUL if id(x.match) in present else ALREADY, x.source.title,
                                        _artist(x.source), x.match.title, _artist(x.match), round(x.score, 3))
-                           for x in tracks]
+                           for x in here]
+                decided = {id(x.match) for x in here}
+                t.versions = [v for v in t.versions if v[2] != ALIKE_TITLE or id(v[0]) not in decided]
                 t.added.extend(to_add)
                 t.already.extend(already)
                 t.versions.extend(versions)
                 self._amend_history(t, records, added=len(to_add), doubtful=len(to_add),
-                                    already=len(already) + len(versions), skipped=-len(tracks))
+                                    already=len(already) + len(versions), skipped=-len(here))
                 added_total += len(to_add)
-                added_ns |= {x.n for x in tracks if id(x.match) in present}
+                added_ns |= {x.n for x in here if id(x.match) in present}
                 already_total += len(already) + len(versions)
             for x in tracks:              # they are not offered again
                 x.status = DOUBTFUL
@@ -156,9 +163,12 @@ class TransfersApi(ApiBase):
         for t in result.targets:
             already_ids = {id(m) for m in t.already} | {id(m) for m, _, why in t.versions if why == ALREADY_THERE}
             repeated_ids = {id(m) for m, _, why in t.versions if why == REPEATED_IN_SOURCE}
+            alike_ids = {id(m) for m, _, why in t.versions if why == ALIKE_TITLE}
             tracks = []
             for track in result.tracks:
                 status = track.status
+                if track.before_alike is not None and id(track.match) not in alike_ids:
+                    status = track.before_alike      # here it was added: the alike title is in another destination
                 if track.match is not None and id(track.match) in already_ids:
                     status = ALREADY
                 elif track.match is not None and id(track.match) in repeated_ids:
@@ -167,7 +177,8 @@ class TransfersApi(ApiBase):
                                           track.match.title if track.match else None, _artist(track.match) or None,
                                           round(track.score, 3)))
             op = cls._transfer_op(result, t, added=len(t.added), already=already_there(t),
-                                  doubtful=s["doubtful"], not_found=s["not_found"], skipped=s["skipped"])
+                                  doubtful=s["doubtful"], not_found=s["not_found"],
+                                  skipped=sum(1 for x in tracks if x.status == DOUBTFUL_SKIPPED))
             out.append((op, tracks))
         return out
 

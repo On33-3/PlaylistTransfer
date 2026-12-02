@@ -664,3 +664,40 @@ def test_an_unexpected_error_shows_a_short_detail_and_the_log_keeps_it_whole(cap
     assert done["state"] == "error" and "KeyError" in done["error"]
     assert len(done["error"]) < DETAIL_MAX + 80 and "END" not in done["error"]
     assert "END" in caplog.text                                   # the log keeps it whole, for diagnosis
+
+
+# ---------------------------------------------------------------- titles one letter apart in a transfer
+
+@pytest.fixture
+def alike_app(app):
+    api, tidal, yt = app
+    tidal.add_playlist("rock", "Rock", [S("Black Knight", "Deep Purple", dur=208, id="t-knight")])
+    yt.catalog.append(S("Black Knight", "Deep Purple", dur=208, id="y-knight"))
+    yt.add_playlist("a", "A", [S("Black Night", "Deep Purple", dur=208, id="y-night")])
+    yt.add_playlist("b", "B", [])
+    return api, tidal, yt
+
+
+def test_an_alike_title_can_be_added_anyway_and_the_history_agrees(alike_app):
+    api, tidal, yt = alike_app
+    r = wait(api, api.start_transfer("tidal", "ytmusic", "rock", [{"id": "a", "name": "A"}], False)["job"])
+    [op] = api.history()
+    assert (op["added"], op["already"], op["skipped"]) == (0, 0, 1)
+    a = wait(api, api.add_doubtful(r["result"]["transfer"], [1])["job"])
+    assert a["result"]["added_ns"] == [1] and [s.id for s in yt.songs("a")] == ["y-night", "y-knight"]
+    [op] = api.history()
+    assert (op["added"], op["already"], op["skipped"]) == (1, 0, 0)
+    assert "error" in api.add_doubtful(r["result"]["transfer"], [1])          # not offered twice
+
+
+def test_with_two_destinations_an_alike_title_is_only_pending_where_it_was(alike_app):
+    api, tidal, yt = alike_app
+    r = wait(api, api.start_transfer("tidal", "ytmusic", "rock",
+                                     [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}], False)["job"])
+    assert [s.id for s in yt.songs("a")] == ["y-night"] and [s.id for s in yt.songs("b")] == ["y-knight"]
+    counts = {o["target_name"]: (o["added"], o["already"], o["skipped"]) for o in api.history()}
+    assert counts == {"A": (0, 0, 1), "B": (1, 0, 0)}
+    wait(api, api.add_doubtful(r["result"]["transfer"], [1])["job"])
+    assert [s.id for s in yt.songs("a")] == ["y-night", "y-knight"] and [s.id for s in yt.songs("b")] == ["y-knight"]
+    counts = {o["target_name"]: (o["added"], o["already"], o["skipped"]) for o in api.history()}
+    assert counts == {"A": (1, 0, 0), "B": (1, 0, 0)}

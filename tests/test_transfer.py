@@ -219,3 +219,49 @@ def test_the_same_video_is_never_sent_twice_in_one_add():
     found = [video, S("Take On Me (Remastered)", "a-ha", id="v1"), S("Hunting High and Low", "a-ha", id="v2")]
     to_add, already, versions = plan_target(found, [])
     assert [s.id for s in to_add] == ["v1", "v2"] and len(versions) == 1
+
+
+# ---------------------------------------------------------------- titles one letter apart
+
+def alike_services(current=()):
+    tidal = FakeService("tidal", "Tidal")
+    tidal.add_playlist("src", "Rock", [S("Black Knight", "Deep Purple", dur=208, id="t-knight")])
+    yt = FakeService("ytmusic", "YouTube Music", catalog=[S("Black Knight", "Deep Purple", dur=208, id="y-knight")])
+    yt.add_playlist("dst", "Rock", list(current))
+    return tidal, yt
+
+
+def test_a_title_one_letter_apart_already_there_is_left_to_decide():
+    """"Black Night" is there and "Black Knight" was asked for: a typo or another song, the letters can't tell.
+    It used to count as already there, with no way to add it."""
+    tidal, yt = alike_services([S("Black Night", "Deep Purple", dur=208, id="y-night")])
+    events, emit = collect()
+    res = run_transfer(tidal, yt, "src", [Target("Rock", "dst")], emit=emit)
+    assert [s.id for s in yt.songs("dst")] == ["y-night"]                     # nothing is added on its own
+    s = summary(res)
+    assert (s["skipped"], s["ok"], s["repeated"]) == (1, 0, 0)
+    [e] = [e for e in events if e["type"] == "alike"]
+    assert e["n"] == 1 and e["as"]["title"] == "Black Night"
+    assert not [e for e in events if e["type"] in ("already", "repeated")]
+
+
+def test_the_exact_song_wins_over_an_alike_title_before_it():
+    tidal, yt = alike_services([S("Black Night", "Deep Purple", dur=208, id="y-night"),
+                                S("Black Knight", "Deep Purple", dur=208, id="y-knight")])
+    events, emit = collect()
+    res = run_transfer(tidal, yt, "src", [Target("Rock", "dst")], emit=emit)
+    assert [x.id for x in res.targets[0].already] == ["y-knight"] and summary(res)["skipped"] == 0
+    assert [e["type"] for e in events if e["type"] in ("already", "alike")] == ["already"]
+
+
+def test_two_alike_titles_in_the_source_the_second_is_left_to_decide():
+    tidal = FakeService("tidal", "Tidal")
+    tidal.add_playlist("src", "Rock", [S("Black Night", "Deep Purple", dur=208, id="t1"),
+                                       S("Black Knight", "Deep Purple", dur=208, id="t2")])
+    yt = FakeService("ytmusic", "YouTube Music", catalog=[S("Black Night", "Deep Purple", dur=208, id="y1"),
+                                                          S("Black Knight", "Deep Purple", dur=208, id="y2")])
+    yt.add_playlist("dst", "Rock", [])
+    res = run_transfer(tidal, yt, "src", [Target("Rock", "dst")])
+    s = summary(res)
+    assert [x.id for x in yt.songs("dst")] == ["y1"]
+    assert (s["ok"], s["skipped"], s["repeated"]) == (1, 1, 0)

@@ -267,6 +267,8 @@
     "transfer.legend_skipped": "? Not added, may be another version",
     "transfer.legend_skipped_dry": "? Wouldn't be added, may be another version",
     "transfer.note_skipped": "Didn't add “{title}” by {artist}: may be another version",
+    "transfer.note_alike": "Didn't add “{title}” by {artist}: “{other}”, almost the same title, is already there. It may be another song",
+    "transfer.note_alike_dry": "Wouldn't add “{title}” by {artist}: “{other}”, almost the same title, is already there. It may be another song",
     "transfer.note_skipped_dry": "Wouldn't add “{title}” by {artist}: may be another version",
     "transfer.add_anyway": "+ Add anyway",
     "transfer.add_anyway_title": "Add “{title}” by {artist} to the playlist",
