@@ -4,12 +4,12 @@ PlaylistTransfer changes people's playlists. A wrong match adds a song nobody as
 
 > When in doubt, the result has to be the safe one. When transferring, "not found" or "doubtful" is better than adding another song as OK. When cleaning, missing a duplicate is better than removing a song that wasn't one.
 
-**At a glance** (November 2026)
+**At a glance** (December 2026)
 
-- **541 automated tests**, about 75 seconds on a laptop, run on every push in a clean Windows machine on GitHub Actions.
+- **550 automated tests**, about 90 seconds on a laptop, run on every code push, on a fresh GitHub Actions Windows machine.
 - The interface is tested **in the same engine the window uses** (Chromium, through Playwright and Edge), and design rules are measured on every screen.
 - Before each release, **the real interface runs against real accounts**, with every write blocked except inside a throwaway playlist the check creates and deletes, and liking and unliking two test songs.
-- Each release is built and opened in a clean Windows without Python before it is published, with a SHA-256 checksum.
+- Each release is built and opened on a fresh GitHub Actions Windows machine, with Python taken out of `PATH` (it is still installed there), before it is published with a SHA-256 checksum.
 - A **load check** runs libraries of 5,000 to 30,000 songs and a history of a million through the real engine, API and window.
 
 ## Risks first
@@ -20,23 +20,23 @@ PlaylistTransfer changes people's playlists. A wrong match adds a song nobody as
 | Adding the wrong song | 142 matching scenarios. A doubtful match is never added on its own: the user decides at the end. Matching changes are compared against the author's real transfer reports (kept locally, never in the repo). |
 | Leaking personal data | A test fails if the app's code contains any address other than the three music services. Another fails if the repo tracks a session or preference file, and the build stops if one would end up in the package. |
 | A playlist left half-changed | A transfer stops before writing anything if the searches start failing. Once writing starts, Cancel is hidden and a service's pause can't cut it. A transfer that stops while searching resumes from where it stopped. |
-| The `.exe` not opening on someone's PC | CI builds it and opens it in a clean Windows with Python removed from `PATH`, and fails if the interface doesn't load within 2 minutes. |
+| The `.exe` not opening on someone's PC | CI builds it and opens it on a fresh GitHub Actions Windows machine with Python removed from `PATH` (it is still installed there), and fails if the interface doesn't load within 2 minutes. |
 | Text from a service running as code (the window can remove songs) | Every field a service returns (song, artist, album, playlist, error) carries HTML through every screen, and nothing may run. Checked with a negative control: with escaping turned off, the test fails. Every public API method is also called with odd values (wrong types, empty, huge) and must answer, never raise. |
 | The layout breaking with real data | Extreme data (long names, thousands of songs, many playlists) in the smallest window size, with the design rules measured on top. |
 
 ## The layers
 
-Counts as of November 2026.
+Counts as of December 2026.
 
 | Layer | What it proves | Where | Tests |
 |---|---|---|---|
 | Matching scenarios | Same recording, other performer, other song by the same artist, live/remix/karaoke/cover, parts and sequels, featured artists. Each rule has its scenario. | `tests/test_scenarios.py`, `tests/test_matching.py` | 172 |
-| Engine and API | Transfers, resuming, duplicates across all playlists, history, first run, erase everything, malformed requests, actions at the wrong time. Uses fake services. | `test_api`, `test_transfer`, `test_resume`, `test_edge_cases`, `test_first_run`, `test_privacy`, `test_export` | 121 |
+| Engine and API | Transfers, resuming, duplicates across all playlists, history, first run, erase everything, malformed requests, actions at the wrong time. Uses fake services. | `test_api`, `test_transfer`, `test_resume`, `test_edge_cases`, `test_first_run`, `test_privacy`, `test_export` | 126 |
 | Connectors | Tidal and YouTube Music connectors, and the Spotify connector against a fake Spotify Web API: pagination, `429 Retry-After`, token refresh, the local OAuth (PKCE) server. | `test_connectors`, `test_spotify`, `test_auth` | 112 |
-| Interface, end to end | Every screen driven in headless Edge with Playwright, talking to the real API over the same bridge the window uses. | `tests/test_ui_*.py` | 66 |
+| Interface, end to end | Every screen driven in headless Edge with Playwright, talking to the real API over the same bridge the window uses. | `tests/test_ui_*.py` | 67 |
 | Languages | Spanish and English have the same keys; English screens show no Spanish words. | `test_i18n` | 21 |
-| Packaging and startup | Icon, version info, licenses of what is bundled, package size limit, a startup failure is shown and logged, the window never reuses old copies of the UI. | `test_packaging`, `test_main` | 34 |
-| Tooling and static checks | The real-account check can't write outside its test playlist and test songs; the comments-only check catches any code change; the demo library behind the README screenshots keeps every status; pyflakes finds nothing. | `test_real_check`, `test_check_comments_only`, `test_demo_library`, `test_code` | 15 |
+| Packaging and startup | Icon, version info, licenses of what is bundled, package size limit, a startup failure is shown and logged, the window never reuses old copies of the UI. | `test_packaging`, `test_main` | 36 |
+| Tooling and static checks | The real-account check can't write outside its test playlist and test songs; the comments-only check catches any code change; the demo library behind the README screenshots keeps every status; pyflakes finds nothing. | `test_real_check`, `test_check_comments_only`, `test_demo_library`, `test_code` | 16 |
 
 ### Design rules, measured
 
@@ -139,6 +139,9 @@ When a change should only touch comments (translating them into English was one:
 | Startup failed now and then: the page waited for every service before saying it was ready | Repeated startup runs | The page is ready first; a slow service is written to the log |
 | Opening the app while it was already open gave a blank second window: pywebview serves the page on a fixed port, taken by the first copy. Two copies would also write the same sessions and history | Going through what had never been tested, then reproduced with two real windows | `test_opening_it_again_brings_the_open_window_to_the_front`: now the second copy brings the open window to the front and closes |
 | With Windows' 150% scaling on a 1080p laptop (a common default), the window was taller than the screen and its bottom, with the main buttons, was out of sight | Same review, by working out the sizes (the author's screens are at 100%) | `test_the_window_opens_inside_the_screen`: the window now opens inside the screen's work area |
+| The same one-letter titles in Transfer: one that looked like a song already there counted as already there, with no way to add it. v0.4.2 only fixed Remove duplicates | `load_check`, left for later on purpose and fixed after v0.4.2 | `test_a_title_one_letter_apart_already_there_is_left_to_decide` and five more, all of which fail on the old code; `check_reports`: 81 real matches, none changed |
+| With the app already open, `real_check`'s window step passed without having opened a window: the second copy stepped aside with exit code 0 (a side effect of the fix above) | Reviewing the evidence for v0.4.2 (that release's log shows the window did open) | `test_the_window_step_fails_if_the_app_was_already_open` |
+| Opening the app again could bring another program's window with the same title, like a folder, to the front | Same review | `test_another_programs_window_with_the_same_title_is_not_taken_as_the_app` |
 
 One bug the tests could not have caught: after an update, the window (WebView2) reused a cached copy of the old page with the new scripts. The tests open the page as a file, without that cache. The author found it. Now the cache is cleared before the window opens, and `test_the_window_never_reuses_old_copies_of_the_ui` guards it.
 

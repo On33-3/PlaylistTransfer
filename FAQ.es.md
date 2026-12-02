@@ -80,7 +80,7 @@ Son reglas de Spotify desde 2026, no de la app: el dueño de una app de desarrol
 
 ### ¿Los servicios lo permiten?
 
-Spotify se usa con su API oficial, con la app que creás vos. Tidal y YouTube Music se usan con dos librerías **no oficiales** de la comunidad: [tidalapi](https://github.com/tamland/python-tidal) y [ytmusicapi](https://github.com/sigma67/ytmusicapi). No las hacen ni las respaldan esos servicios, y un cambio de su lado puede hacer que dejen de andar. La app solo trabaja con tu propia biblioteca, con tu sesión y a un ritmo lento. Si tenés dudas, leé los términos de cada servicio: usar la app es tu decisión. PlaylistTransfer no está afiliado a Tidal, Google ni Spotify.
+Spotify se usa con su API oficial, con la app que creás vos. Tidal y YouTube Music se usan con dos librerías **no oficiales** de la comunidad: [tidalapi](https://github.com/EbbLabs/python-tidal) y [ytmusicapi](https://github.com/sigma67/ytmusicapi). No las hacen ni las respaldan esos servicios, y un cambio de su lado puede hacer que dejen de andar. Un servicio también podría limitar una cuenta que usa herramientas así. La app solo trabaja con tu propia biblioteca, con tu sesión y a un ritmo lento. Si tenés dudas, leé los términos de cada servicio: usar la app es tu decisión. PlaylistTransfer no está afiliado a Tidal, Google ni Spotify.
 
 ### Un servicio cambió algo y dejó de andar.
 

@@ -1,4 +1,4 @@
-# Tests on every push and PR. With a vX.Y.Z tag: builds the .exe on a clean Windows, checks that it
+# Tests on every push and PR. With a vX.Y.Z tag: builds the .exe on a fresh Windows runner, checks that it
 # opens and publishes it in Releases (zip + SHA-256). No third-party actions: only GitHub's and gh.
 name: Test, build and release
 

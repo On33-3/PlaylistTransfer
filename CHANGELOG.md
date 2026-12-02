@@ -4,7 +4,10 @@ What changed in each version. Up to v0.3.14 the app was published privately; v0.
 
 ## Unreleased
 
-- **SECURITY.md and the FAQ corrected:** they said your normal browser profile is never touched when signing in to YouTube Music. That isn't true for Firefox, where the app reads (without changing) the youtube.com cookies of your normal profile. The app itself hasn't changed.
+- **SECURITY.md and the FAQ corrected:** they said your normal browser profile is never touched when signing in to YouTube Music. That isn't true for Firefox, where the app reads (without changing) the youtube.com cookies of your normal profile. The app itself didn't change there.
+- **Transfer: titles one letter apart are left to you.** If "Black Night" is already in the playlist (or higher up in the source), "Black Knight" by the same artist used to count as already there (or repeated), with no way to add it. Now it's shown with the "?" songs, says which title it looks like, and you choose whether to add it.
+- **Opening it again only brings the app's own window to the front,** never another window with the same title.
+- **The FAQ and SECURITY.md say more:** a service could limit an account, and which dependencies are pinned.
 
 ## v0.4.2 (2026-11-30)
 

@@ -94,7 +94,7 @@ No está afiliado a Tidal, Google ni Spotify.
 Saber qué no anda todavía importa tanto como saber qué anda:
 
 - **Todavía no está firmada**: Windows puede avisar o bloquearla (ver [Avisos de Windows](#avisos-de-windows)).
-- **Tidal y YouTube Music funcionan con librerías no oficiales** ([tidalapi](https://github.com/tamland/python-tidal) y [ytmusicapi](https://github.com/sigma67/ytmusicapi)). Si un servicio cambia algo, la app puede dejar de andar hasta que se actualicen. Antes de cada versión se prueba con cuentas reales en los tres servicios ([TESTING.md](TESTING.md), en inglés). Spotify usa su API oficial, con la app que creás vos.
+- **Tidal y YouTube Music funcionan con librerías no oficiales** ([tidalapi](https://github.com/EbbLabs/python-tidal) y [ytmusicapi](https://github.com/sigma67/ytmusicapi)). Si un servicio cambia algo, la app puede dejar de andar hasta que se actualicen. Antes de cada versión se prueba con cuentas reales en los tres servicios ([TESTING.md](TESTING.md), en inglés). Spotify usa su API oficial, con la app que creás vos.
 - **Los mixes automáticos de YouTube** guardados en tu biblioteca no se pueden leer como una playlist: Quitar repetidos los muestra como no leídos y revisa el resto.
 - **Spotify** pide Premium y tu propia app de desarrollador (hasta 5 personas por app). Su límite de pedidos puede pausar una transferencia grande, a veces por horas: la app te dice hasta qué hora y sigue desde donde quedó.
 - **Tus sesiones se guardan sin cifrar**, protegidas como el resto de tu carpeta de usuario de Windows: un programa que corre como vos podría leerlas ([SECURITY.md](SECURITY.md)).

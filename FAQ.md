@@ -80,7 +80,7 @@ Those are Spotify's rules since 2026, not the app's: the owner of a developer ap
 
 ### Is this allowed by the services?
 
-Spotify is used through its official API, with the app you create. Tidal and YouTube Music are used through two **unofficial** community libraries: [tidalapi](https://github.com/tamland/python-tidal) and [ytmusicapi](https://github.com/sigma67/ytmusicapi). They aren't made or endorsed by those services, and a change on their side can stop them from working. The app only works with your own library, signed in as you, at a slow pace. Read each service's terms if you have doubts: using the app is your decision. PlaylistTransfer isn't affiliated with Tidal, Google or Spotify.
+Spotify is used through its official API, with the app you create. Tidal and YouTube Music are used through two **unofficial** community libraries: [tidalapi](https://github.com/EbbLabs/python-tidal) and [ytmusicapi](https://github.com/sigma67/ytmusicapi). They aren't made or endorsed by those services, and a change on their side can stop them from working. A service could also limit an account that uses tools like this. The app only works with your own library, signed in as you, at a slow pace. Read each service's terms if you have doubts: using the app is your decision. PlaylistTransfer isn't affiliated with Tidal, Google or Spotify.
 
 ### A service changed and something stopped working.
 

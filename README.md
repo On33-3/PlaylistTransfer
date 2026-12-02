@@ -94,7 +94,7 @@ Not affiliated with Tidal, Google or Spotify.
 Knowing what doesn't work yet matters as much as knowing what does:
 
 - **It isn't signed yet**: Windows may warn or block it (see [Windows warnings](#windows-warnings)).
-- **Tidal and YouTube Music work through unofficial libraries** ([tidalapi](https://github.com/tamland/python-tidal) and [ytmusicapi](https://github.com/sigma67/ytmusicapi)). If a service changes something, the app may stop working until they're updated. Before each release it's checked with real accounts on the three services ([TESTING.md](TESTING.md)). Spotify uses its official API, with the app you create.
+- **Tidal and YouTube Music work through unofficial libraries** ([tidalapi](https://github.com/EbbLabs/python-tidal) and [ytmusicapi](https://github.com/sigma67/ytmusicapi)). If a service changes something, the app may stop working until they're updated. Before each release it's checked with real accounts on the three services ([TESTING.md](TESTING.md)). Spotify uses its official API, with the app you create.
 - **YouTube's automatic mixes** saved to your library can't be read like a playlist: Remove duplicates lists them as not read and checks the rest.
 - **Spotify** needs Premium and your own developer app (up to 5 people per app). Its request limit can pause a large transfer, sometimes for hours: the app tells you until when, and picks up where it stopped.
 - **Your sessions are saved unencrypted**, protected like the rest of your Windows user folder: a program running as you could read them ([SECURITY.md](SECURITY.md)).

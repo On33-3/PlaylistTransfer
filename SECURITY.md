@@ -31,6 +31,10 @@ To remove everything: **Settings › Erase everything**. It leaves the app as it
 - **Tidal:** the official device sign-in. You confirm a code on Tidal's site.
 - **Spotify:** OAuth with PKCE, using the app you created in Spotify's dashboard. A small server listens on `127.0.0.1:8973` only while you sign in, and it checks the `state` it gets back.
 
+## Dependencies
+
+The libraries the app uses directly are pinned to exact versions in `requirements.txt`. The ones those bring with them aren't pinned, and none are checked against hashes. That is a known limitation.
+
 ## Checking a download
 
 The `.exe` isn't digitally signed yet. The README's [Windows warnings](README.md#windows-warnings) explain how to check that a download is the one built by GitHub Actions from this code.
