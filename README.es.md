@@ -33,6 +33,7 @@ PlaylistTransfer todavía no está firmada digitalmente, así que Windows puede 
 
 - Cada versión trae el código SHA-256 del zip. En PowerShell, `Get-FileHash PlaylistTransfer-<versión>-windows.zip` tiene que mostrar el mismo código.
 - Cada zip lo arma GitHub Actions a partir del código de este repositorio, y el registro de cada armado es público en [Actions](../../actions).
+- Desde la v0.4.4, cada zip trae además un certificado de origen (*attestation*). Con la [GitHub CLI](https://cli.github.com/), `gh attestation verify PlaylistTransfer-<versión>-windows.zip --repo On33-3/PlaylistTransfer` comprueba que lo armó el workflow de este repositorio, a partir de su código. No es una firma: Windows igual avisa.
 - Podés analizar el zip vos en [VirusTotal](https://www.virustotal.com/).
 
 ## Qué hace
@@ -97,7 +98,7 @@ Saber qué no anda todavía importa tanto como saber qué anda:
 - **Tidal y YouTube Music funcionan con librerías no oficiales** ([tidalapi](https://github.com/EbbLabs/python-tidal) y [ytmusicapi](https://github.com/sigma67/ytmusicapi)). Si un servicio cambia algo, la app puede dejar de andar hasta que se actualicen. Antes de cada versión se prueba con cuentas reales en los tres servicios ([TESTING.md](TESTING.md), en inglés). Spotify usa su API oficial, con la app que creás vos.
 - **Los mixes automáticos de YouTube** guardados en tu biblioteca no se pueden leer como una playlist: Quitar repetidos los muestra como no leídos y revisa el resto.
 - **Spotify** pide Premium y tu propia app de desarrollador (hasta 5 personas por app). Su límite de pedidos puede pausar una transferencia grande, a veces por horas: la app te dice hasta qué hora y sigue desde donde quedó.
-- **Tus sesiones se guardan sin cifrar**, protegidas como el resto de tu carpeta de usuario de Windows: un programa que corre como vos podría leerlas ([SECURITY.md](SECURITY.md)).
+- **Un programa que corre como vos podría leer tus sesiones.** Se guardan cifradas por Windows (DPAPI): otro usuario de Windows o una copia en otra compu no pueden leerlas, pero cualquier programa que corre con tu propio usuario sí ([SECURITY.md](SECURITY.md)).
 - **Solo Windows** (10 y 11).
 
 ¿Encontraste algo más? [Abrí un issue](../../issues/new/choose) (en castellano también).

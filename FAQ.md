@@ -52,11 +52,11 @@ No. You sign in on each service's own page:
 
 ### Where is my data, and who can see it?
 
-Only on your computer, in `%LOCALAPPDATA%\PlaylistTransfer`. The app has no servers and no analytics: it only talks to the music services you connect. Your sessions are saved unencrypted, protected like the rest of your Windows user folder. [SECURITY.md](SECURITY.md) lists every file.
+Only on your computer, in `%LOCALAPPDATA%\PlaylistTransfer`. The app has no servers and no analytics: it only talks to the music services you connect. Your sessions are encrypted with Windows, tied to your Windows user. [SECURITY.md](SECURITY.md) lists every file.
 
 ### How do I know it does what it says?
 
-The code is public, and every download is built by GitHub Actions from it, with a public log and a SHA-256 checksum you can compare. [TESTING.md](TESTING.md) explains how it's tested, including a check with real accounts before each release.
+The code is public, and every download is built by GitHub Actions from it, with a public log and a SHA-256 checksum you can compare (and, from v0.4.4, a provenance attestation you can check with the GitHub CLI). [TESTING.md](TESTING.md) explains how it's tested, including a check with real accounts before each release.
 
 ## Windows warnings
 

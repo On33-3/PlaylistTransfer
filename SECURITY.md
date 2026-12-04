@@ -21,7 +21,9 @@ Everything stays on your computer, in `%LOCALAPPDATA%\PlaylistTransfer\`. The ap
 | `historial.sqlite`, `busquedas\`, `preferencias.json` | History, searches saved to resume a transfer, and settings |
 | `app.log` | What the app did, to find out what went wrong; it has a size limit |
 
-**These files are not encrypted.** They're protected the way the rest of your Windows user folder is: anyone who can sign in to your Windows account, or a program running as you, can read them. That is a known limitation.
+**The session files are encrypted with Windows (DPAPI)**, tied to your Windows user, since v0.4.4 (a session saved by an older version is encrypted the first time the app reads it). Another Windows user on the same PC, or a copy of the files on another PC, can't read them: the app then asks you to connect again. A program running as you still could, because that's how DPAPI works. That is a known limitation.
+
+The other files (history, saved searches, settings, log) aren't encrypted; they hold no passwords or sessions and are protected like the rest of your Windows user folder. The profiles in `browser-profiles\` are kept by the browser itself.
 
 To remove everything: **Settings › Erase everything**. It leaves the app as it was the first time. Disconnecting a service in **Connections** removes its session only.
 
@@ -33,8 +35,10 @@ To remove everything: **Settings › Erase everything**. It leaves the app as it
 
 ## Dependencies
 
-The libraries the app uses directly are pinned to exact versions in `requirements.txt`. The ones those bring with them aren't pinned, and none are checked against hashes. That is a known limitation.
+The libraries the app uses directly are pinned to exact versions in `requirements.txt`. Everything that goes into the `.exe`, including what those libraries bring with them, is locked to exact versions and their hashes in `requirements-build-lock.txt`. GitHub Actions installs it with `--require-hashes`, so a package changed on PyPI stops the build. Dependabot alerts and secret scanning are on for this repository.
 
 ## Checking a download
 
 The `.exe` isn't digitally signed yet. The README's [Windows warnings](README.md#windows-warnings) explain how to check that a download is the one built by GitHub Actions from this code.
+
+From v0.4.4 on, every release zip also has a provenance attestation, signed through GitHub and Sigstore. With the [GitHub CLI](https://cli.github.com/), `gh attestation verify PlaylistTransfer-<version>-windows.zip --repo On33-3/PlaylistTransfer` checks that the zip was built by this repository's workflow, from its code, and shows which commit.

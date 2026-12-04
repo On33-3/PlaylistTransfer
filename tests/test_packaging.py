@@ -83,6 +83,57 @@ def test_build_requirements_are_pinned():
                 assert "==" in line, f"{f}: {line} sin versión fija"
 
 
+def _workflow_job(name: str) -> str:
+    """The text of one job of the workflow, up to the next job."""
+    wf = (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
+    m = re.search(rf"^  {name}:\n(.*?)(?=^  [\w-]+:\n|\Z)", wf, re.S | re.M)
+    assert m, name
+    return m.group(1)
+
+
+def _norm(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name.lower())
+
+
+def _locked() -> dict[str, tuple[str, int]]:
+    """requirements-build-lock.txt: name -> (version, number of hashes)."""
+    text = (ROOT / "requirements-build-lock.txt").read_text(encoding="utf-8")
+    pattern = r"^([A-Za-z0-9_.-]+)==(\S+)((?:\s*\\\n\s+--hash=sha256:[0-9a-f]{64})*)"
+    return {_norm(m.group(1)): (m.group(2), m.group(3).count("--hash=")) for m in re.finditer(pattern, text, re.M)}
+
+
+def test_the_exe_is_built_from_dependencies_locked_with_hashes():
+    """Every package that goes into the .exe, the ones the app asks for and the ones those bring, has an exact
+    version and its hashes: a package swapped on PyPI stops the build (the user's request, 2026-12-04)."""
+    locked = _locked()
+    assert len(locked) > 20
+    assert all(n >= 1 for _, n in locked.values()), [k for k, (_, n) in locked.items() if n < 1]
+    text = (ROOT / "requirements-build-lock.txt").read_text(encoding="utf-8")
+    entries = [ln for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith(("#", "--hash"))]
+    assert len(entries) == len(locked), "a line in the lock without an exact version and hashes"
+    for f in ("requirements.txt", "requirements-build.txt"):          # the lock says the same as the pins
+        for line in (ROOT / f).read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith(("#", "-r")):
+                name, version = line.split("==")
+                assert locked[_norm(name)][0] == version, f"{f}: {line}: regenerate the lock (CLAUDE.md, Comandos)"
+    build = _workflow_job("build")
+    assert "pip install --require-hashes -r requirements-build-lock.txt" in build
+    assert "-r requirements-build.txt" not in build
+
+
+def test_the_release_zip_gets_a_provenance_attestation():
+    """Anyone can check that a zip was built by this repository's workflow, from its code
+    (`gh attestation verify`): it isn't a signature, but it proves where it came from."""
+    release = _workflow_job("release")
+    for p in ("id-token: write", "attestations: write", "artifact-metadata: write", "contents: write"):
+        assert p in release, p
+    assert re.search(r"uses: actions/attest@v\d+\n\s+with:\n\s+subject-path: dist/\*\.zip", release)
+    assert release.index("actions/attest@") < release.index("gh release create")    # never a Release without it
+    for f in ("README.md", "README.es.md", "SECURITY.md"):
+        assert "gh attestation verify" in (ROOT / f).read_text(encoding="utf-8"), f
+
+
 @pytest.mark.parametrize("readme, lang", [("README.md", "en"), ("README.es.md", "es")])
 def test_readme_screenshots_exist_in_its_language(readme, lang):
     """README.md (English, what GitHub shows) and README.es.md: each with its screenshots

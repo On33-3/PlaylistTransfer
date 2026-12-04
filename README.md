@@ -33,6 +33,7 @@ PlaylistTransfer isn't digitally signed yet, so Windows may stop it the first ti
 
 - Every release lists the zip's SHA-256. In PowerShell, `Get-FileHash PlaylistTransfer-<version>-windows.zip` has to show the same code.
 - Every zip is built by GitHub Actions from this repository's code, and the log of every build is public in [Actions](../../actions).
+- From v0.4.4 on, every zip also has a provenance attestation. With the [GitHub CLI](https://cli.github.com/), `gh attestation verify PlaylistTransfer-<version>-windows.zip --repo On33-3/PlaylistTransfer` checks that it was built by this repository's workflow, from its code. It isn't a signature: Windows still warns.
 - You can scan the zip yourself on [VirusTotal](https://www.virustotal.com/).
 
 ## What it does
@@ -97,7 +98,7 @@ Knowing what doesn't work yet matters as much as knowing what does:
 - **Tidal and YouTube Music work through unofficial libraries** ([tidalapi](https://github.com/EbbLabs/python-tidal) and [ytmusicapi](https://github.com/sigma67/ytmusicapi)). If a service changes something, the app may stop working until they're updated. Before each release it's checked with real accounts on the three services ([TESTING.md](TESTING.md)). Spotify uses its official API, with the app you create.
 - **YouTube's automatic mixes** saved to your library can't be read like a playlist: Remove duplicates lists them as not read and checks the rest.
 - **Spotify** needs Premium and your own developer app (up to 5 people per app). Its request limit can pause a large transfer, sometimes for hours: the app tells you until when, and picks up where it stopped.
-- **Your sessions are saved unencrypted**, protected like the rest of your Windows user folder: a program running as you could read them ([SECURITY.md](SECURITY.md)).
+- **A program running as you could read your sessions.** They're encrypted with Windows (DPAPI), so another Windows user or a copy on another PC can't, but anything running under your own user can ([SECURITY.md](SECURITY.md)).
 - **Windows only** (10 and 11).
 
 Found something else? [Open an issue](../../issues/new/choose).

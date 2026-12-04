@@ -2,6 +2,12 @@
 
 What changed in each version. Up to v0.3.14 the app was published privately; v0.4.0 is the first public release, under the GPL-3.0.
 
+## Unreleased
+
+- **Your sessions are saved encrypted** with Windows (DPAPI), tied to your Windows user: another user of the PC, or a copy of the files on another PC, can't read them. Sessions saved by an older version keep working and are encrypted the first time.
+- **Everything that goes into the `.exe` is locked to exact versions and their hashes.**
+- **Each release zip gets a provenance attestation:** `gh attestation verify PlaylistTransfer-<version>-windows.zip --repo On33-3/PlaylistTransfer` checks that it was built by this repository's workflow.
+
 ## v0.4.3 (2026-12-02)
 
 - **Transfer: titles one letter apart are left to you.** If "Black Night" is already in the playlist (or higher up in the source), "Black Knight" by the same artist used to count as already there (or repeated), with no way to add it. Now it's shown with the "?" songs, says which title it looks like, and you choose whether to add it.

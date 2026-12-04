@@ -52,11 +52,11 @@ No. Iniciás sesión en la página de cada servicio:
 
 ### ¿Dónde quedan mis datos y quién los ve?
 
-Solo en tu compu, en `%LOCALAPPDATA%\PlaylistTransfer`. La app no tiene servidores ni estadísticas: solo habla con los servicios de música que conectás. Las sesiones se guardan sin cifrar, protegidas como el resto de tu carpeta de usuario de Windows. [SECURITY.md](SECURITY.md) (en inglés) lista cada archivo.
+Solo en tu compu, en `%LOCALAPPDATA%\PlaylistTransfer`. La app no tiene servidores ni estadísticas: solo habla con los servicios de música que conectás. Las sesiones se guardan cifradas por Windows, atadas a tu usuario. [SECURITY.md](SECURITY.md) (en inglés) lista cada archivo.
 
 ### ¿Cómo sé que hace lo que dice?
 
-El código es público, y cada descarga la arma GitHub Actions a partir de él, con un registro público y un código SHA-256 que podés comparar. [TESTING.md](TESTING.md) (en inglés) explica cómo se prueba, incluida una prueba con cuentas reales antes de cada versión.
+El código es público, y cada descarga la arma GitHub Actions a partir de él, con un registro público y un código SHA-256 que podés comparar (y, desde la v0.4.4, un certificado de origen que se comprueba con la GitHub CLI). [TESTING.md](TESTING.md) (en inglés) explica cómo se prueba, incluida una prueba con cuentas reales antes de cada versión.
 
 ## Avisos de Windows
 

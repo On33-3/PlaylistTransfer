@@ -6,7 +6,7 @@ PlaylistTransfer changes people's playlists. A wrong match adds a song nobody as
 
 **At a glance** (December 2026)
 
-- **550 automated tests**, about 90 seconds on a laptop, run on every code push, on a fresh GitHub Actions Windows machine.
+- **562 automated tests**, about 90 seconds on a laptop, run on every code push, on a fresh GitHub Actions Windows machine.
 - The interface is tested **in the same engine the window uses** (Chromium, through Playwright and Edge), and design rules are measured on every screen.
 - Before each release, **the real interface runs against real accounts**, with every write blocked except inside a throwaway playlist the check creates and deletes, and liking and unliking two test songs.
 - Each release is built and opened on a fresh GitHub Actions Windows machine, with Python taken out of `PATH` (it is still installed there), before it is published with a SHA-256 checksum.
@@ -31,11 +31,11 @@ Counts as of December 2026.
 | Layer | What it proves | Where | Tests |
 |---|---|---|---|
 | Matching scenarios | Same recording, other performer, other song by the same artist, live/remix/karaoke/cover, parts and sequels, featured artists. Each rule has its scenario. | `tests/test_scenarios.py`, `tests/test_matching.py` | 172 |
-| Engine and API | Transfers, resuming, duplicates across all playlists, history, first run, erase everything, malformed requests, actions at the wrong time. Uses fake services. | `test_api`, `test_transfer`, `test_resume`, `test_edge_cases`, `test_first_run`, `test_privacy`, `test_export` | 126 |
-| Connectors | Tidal and YouTube Music connectors, and the Spotify connector against a fake Spotify Web API: pagination, `429 Retry-After`, token refresh, the local OAuth (PKCE) server. | `test_connectors`, `test_spotify`, `test_auth` | 112 |
+| Engine and API | Transfers, resuming, duplicates across all playlists, history, first run, erase everything, sessions saved encrypted, malformed requests, actions at the wrong time. Uses fake services. | `test_api`, `test_transfer`, `test_resume`, `test_edge_cases`, `test_first_run`, `test_privacy`, `test_export`, `test_secrets` | 131 |
+| Connectors | Tidal and YouTube Music connectors, and the Spotify connector against a fake Spotify Web API: pagination, `429 Retry-After`, token refresh, the local OAuth (PKCE) server. | `test_connectors`, `test_spotify`, `test_auth` | 117 |
 | Interface, end to end | Every screen driven in headless Edge with Playwright, talking to the real API over the same bridge the window uses. | `tests/test_ui_*.py` | 67 |
 | Languages | Spanish and English have the same keys; English screens show no Spanish words. | `test_i18n` | 21 |
-| Packaging and startup | Icon, version info, licenses of what is bundled, package size limit, a startup failure is shown and logged, the window never reuses old copies of the UI. | `test_packaging`, `test_main` | 36 |
+| Packaging and startup | Icon, version info, licenses of what is bundled, package size limit, the `.exe` built only from hash-locked dependencies, the release zip's provenance attestation, a startup failure is shown and logged, the window never reuses old copies of the UI. | `test_packaging`, `test_main` | 38 |
 | Tooling and static checks | The real-account check can't write outside its test playlist and test songs; the comments-only check catches any code change; the demo library behind the README screenshots keeps every status; pyflakes finds nothing. | `test_real_check`, `test_check_comments_only`, `test_demo_library`, `test_code` | 16 |
 
 ### Design rules, measured
