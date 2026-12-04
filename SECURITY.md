@@ -37,6 +37,22 @@ To remove everything: **Settings › Erase everything**. It leaves the app as it
 
 The libraries the app uses directly are pinned to exact versions in `requirements.txt`. Everything that goes into the `.exe`, including what those libraries bring with them, is locked to exact versions and their hashes in `requirements-build-lock.txt`. GitHub Actions installs it with `--require-hashes`, so a package changed on PyPI stops the build. The GitHub Actions the workflow uses are pinned to exact commits. Dependabot alerts, secret scanning (with push protection) and CodeQL code scanning are on for this repository.
 
+## What was checked in the libraries' code
+
+In December 2026 the code of every library inside the `.exe` was reviewed instead of taken on trust:
+
+- **They are what their authors published.** All 28 packages match the lock's hashes. Eight carry PyPI's proof that their own repository's workflow published them. For the other 20, every published file was compared with the repository's code at the same version: the Python code is identical, file by file (only generated version files aren't in the repositories).
+- **The `.exe` holds that code and nothing else.** Its 533 compiled modules were compared with the reviewed sources compiled again: identical. The launcher's code is PyInstaller's own, byte for byte, except a 4-byte build date.
+- **Binaries.** Python's and Microsoft's are signed. The unsigned ones were checked: `Python.Runtime.dll` has the same code as the copy pythonnet publishes on NuGet (all 3,696 methods), `ClrLoader.dll` matches its public source, and none of them imports networking, registry or process functions.
+- **What the code does.** In the functions the app uses, tidalapi only talks to Tidal and ytmusicapi only sends your cookies to `music.youtube.com`. No library reads browsers, keys or other personal files, and nothing hidden or encoded was found.
+
+Two problems were found and fixed (after v0.4.3):
+
+- **pywebview gives the app's API to whatever page the window shows**, and doesn't check where a call comes from. A link or an `.html` file dropped on the window could have used it to remove songs or erase everything. Now the window never leaves the app. It's checked in a real window on GitHub Actions, with a negative control: `tools/navigation_check.py`.
+- **tidalapi logs every failed request with its URL**, and the URL carries your Tidal session id. Now `app.log` hides sessions, tokens and cookies, whoever writes them.
+
+Also checked: pywebview's local server only listens on `127.0.0.1` and only serves the interface's folder, and its `/js_api` address runs nothing in this version.
+
 ## Checking a download
 
 The `.exe` isn't digitally signed yet. The README's [Windows warnings](README.md#windows-warnings) explain how to check that a download is the one built by GitHub Actions from this code.
