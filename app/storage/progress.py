@@ -39,7 +39,7 @@ def _plain(s: Song | None) -> dict | None:
 
 class SearchProgress:
     def __init__(self, folder: Path, source: str, source_id: str, dest: str):
-        key = hashlib.sha1(f"{source}|{source_id}|{dest}".encode("utf-8")).hexdigest()[:16]
+        key = hashlib.sha1(f"{source}|{source_id}|{dest}".encode("utf-8"), usedforsecurity=False).hexdigest()[:16]
         self.path = Path(folder) / f"{key}.json"
         self._songs: dict[str, dict] = self._load()
         self._unsaved = 0

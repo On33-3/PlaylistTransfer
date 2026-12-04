@@ -91,7 +91,7 @@ def already_open() -> bool:
     except (AttributeError, OSError):    # not Windows
         return False
     import hashlib
-    folder = hashlib.sha1(str(paths.data_dir()).lower().encode("utf-8")).hexdigest()[:16]
+    folder = hashlib.sha1(str(paths.data_dir()).lower().encode("utf-8"), usedforsecurity=False).hexdigest()[:16]
     kernel32.CreateMutexW.restype = wintypes.HANDLE
     kernel32.CreateMutexW.argtypes = (ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR)
     handle = kernel32.CreateMutexW(None, False, f"Local\\PlaylistTransfer-{folder}")

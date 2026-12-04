@@ -35,7 +35,7 @@ def sapisid_hash(sapisid: str, origin: str = ORIGIN, ts: int | None = None) -> s
     """The 'authorization' header YouTube uses. ytmusicapi needs it to recognize a browser session:
     without it, it takes it as OAuth and fails with "oauth_credentials not provided"."""
     ts = str(int(time.time()) if ts is None else ts)
-    return f"SAPISIDHASH {ts}_{hashlib.sha1(f'{ts} {sapisid} {origin}'.encode()).hexdigest()}"
+    return f"SAPISIDHASH {ts}_{hashlib.sha1(f'{ts} {sapisid} {origin}'.encode(), usedforsecurity=False).hexdigest()}"
 
 
 def browser_headers(jar: dict[str, str], user_agent: str, ts: int | None = None) -> str:
