@@ -35,7 +35,7 @@ To remove everything: **Settings › Erase everything**. It leaves the app as it
 
 ## Dependencies
 
-The libraries the app uses directly are pinned to exact versions in `requirements.txt`. Everything that goes into the `.exe`, including what those libraries bring with them, is locked to exact versions and their hashes in `requirements-build-lock.txt`. GitHub Actions installs it with `--require-hashes`, so a package changed on PyPI stops the build. Dependabot alerts and secret scanning are on for this repository.
+The libraries the app uses directly are pinned to exact versions in `requirements.txt`. Everything that goes into the `.exe`, including what those libraries bring with them, is locked to exact versions and their hashes in `requirements-build-lock.txt`. GitHub Actions installs it with `--require-hashes`, so a package changed on PyPI stops the build. The GitHub Actions the workflow uses are pinned to exact commits. Dependabot alerts, secret scanning (with push protection) and CodeQL code scanning are on for this repository.
 
 ## Checking a download
 

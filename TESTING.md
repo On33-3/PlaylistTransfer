@@ -6,7 +6,7 @@ PlaylistTransfer changes people's playlists. A wrong match adds a song nobody as
 
 **At a glance** (December 2026)
 
-- **562 automated tests**, about 90 seconds on a laptop, run on every code push, on a fresh GitHub Actions Windows machine.
+- **563 automated tests**, about 90 seconds on a laptop, run on every code push, on a fresh GitHub Actions Windows machine.
 - The interface is tested **in the same engine the window uses** (Chromium, through Playwright and Edge), and design rules are measured on every screen.
 - Before each release, **the real interface runs against real accounts**, with every write blocked except inside a throwaway playlist the check creates and deletes, and liking and unliking two test songs.
 - Each release is built and opened on a fresh GitHub Actions Windows machine, with Python taken out of `PATH` (it is still installed there), before it is published with a SHA-256 checksum.
@@ -18,10 +18,11 @@ PlaylistTransfer changes people's playlists. A wrong match adds a song nobody as
 |---|---|
 | Removing a song the user wanted | Removing requires `confirmed=True` all the way down to each connector, set only by the confirmation dialog. The playlist is read again right before removing; if it changed, nothing is removed. Other versions (live, remix, a different length) come unticked and marked; a different length also says by how much. |
 | Adding the wrong song | 142 matching scenarios. A doubtful match is never added on its own: the user decides at the end. Matching changes are compared against the author's real transfer reports (kept locally, never in the repo). |
-| Leaking personal data | A test fails if the app's code contains any address other than the three music services. Another fails if the repo tracks a session or preference file, and the build stops if one would end up in the package. |
+| Leaking personal data | A test fails if the app's code contains any address other than the three music services and their sign-in pages (Google's, for YouTube Music), `127.0.0.1` (Spotify's sign-in returns there) and the links to this code on GitHub, which the app only shows. Another fails if the repo tracks a session or preference file, and the build stops if one would end up in the package. |
 | A playlist left half-changed | A transfer stops before writing anything if the searches start failing. Once writing starts, Cancel is hidden and a service's pause can't cut it. A transfer that stops while searching resumes from where it stopped. |
 | The `.exe` not opening on someone's PC | CI builds it and opens it on a fresh GitHub Actions Windows machine with Python removed from `PATH` (it is still installed there), and fails if the interface doesn't load within 2 minutes. |
 | Text from a service running as code (the window can remove songs) | Every field a service returns (song, artist, album, playlist, error) carries HTML through every screen, and nothing may run. Checked with a negative control: with escaping turned off, the test fails. Every public API method is also called with odd values (wrong types, empty, huge) and must answer, never raise. |
+| Someone reading your sessions, or a tampered download | Sessions are saved encrypted with Windows (DPAPI): tests check nothing is written in plain text, an older plain session is encrypted when read, and one from another PC asks to reconnect. Checked with the author's real sessions before release (December 2026): they were encrypted, kept working on the three services, and no secret appeared in any other file. Everything in the `.exe` is installed from exact versions and their hashes, the workflow's actions are pinned to commits, and each release zip gets a provenance attestation. GitHub's CodeQL, secret scanning and Dependabot alerts are on; bandit and the OSV database were run by hand (December 2026): nothing open. |
 | The layout breaking with real data | Extreme data (long names, thousands of songs, many playlists) in the smallest window size, with the design rules measured on top. |
 
 ## The layers
@@ -35,7 +36,7 @@ Counts as of December 2026.
 | Connectors | Tidal and YouTube Music connectors, and the Spotify connector against a fake Spotify Web API: pagination, `429 Retry-After`, token refresh, the local OAuth (PKCE) server. | `test_connectors`, `test_spotify`, `test_auth` | 117 |
 | Interface, end to end | Every screen driven in headless Edge with Playwright, talking to the real API over the same bridge the window uses. | `tests/test_ui_*.py` | 67 |
 | Languages | Spanish and English have the same keys; English screens show no Spanish words. | `test_i18n` | 21 |
-| Packaging and startup | Icon, version info, licenses of what is bundled, package size limit, the `.exe` built only from hash-locked dependencies, the release zip's provenance attestation, a startup failure is shown and logged, the window never reuses old copies of the UI. | `test_packaging`, `test_main` | 38 |
+| Packaging and startup | Icon, version info, licenses of what is bundled, package size limit, the `.exe` built only from hash-locked dependencies, the release zip's provenance attestation, actions pinned to commits, a startup failure is shown and logged, the window never reuses old copies of the UI. | `test_packaging`, `test_main` | 39 |
 | Tooling and static checks | The real-account check can't write outside its test playlist and test songs; the comments-only check catches any code change; the demo library behind the README screenshots keeps every status; pyflakes finds nothing. | `test_real_check`, `test_check_comments_only`, `test_demo_library`, `test_code` | 16 |
 
 ### Design rules, measured
@@ -158,7 +159,7 @@ Said plainly, so nobody assumes otherwise:
 
 - **Windows 10** on a real PC: CI runs on Windows Server, and the author uses Windows 11.
 - **Other people's accounts:** other countries, a YouTube account in another language (the song count of some lists is read from YouTube's text), Spotify playlists another person shares with you.
-- **Big transfers against the real services**, on purpose: the load check uses fakes. The largest real one was about 1,600 songs into Spotify, by a tester.
+- **Big transfers against the real services**, on purpose: the load check uses fakes. The largest real one, by a tester, was 1,684 songs from Spotify to YouTube Music (v0.3.7: 1,610 added). Another one, of about 1,600 songs into Spotify, was stopped by Spotify's request limit: since then Spotify searches more slowly, says until when it pauses, and the transfer picks up where it stopped.
 - **A Spotify session expiring after 6 months**, and dropping the connection while writing: only against fakes.
 - **Signing in to YouTube Music with Chrome, Firefox, Opera or Arc.** Vivaldi was used by the author and Brave by a tester, with real accounts. With Edge (and again with Vivaldi and Brave, 2026-12-02) the app's sign-in code was run without an account: it opened the browser with a throwaway profile, read YouTube's visitor cookies and closed it.
 - **Windows scaling** on a real screen above 100%: the size is computed and tested, but the author's screens are at 100%.

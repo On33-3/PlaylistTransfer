@@ -75,6 +75,16 @@ def test_workflow_only_uses_github_actions_and_checks_the_version():
     assert "permissions:\n  contents: read" in wf                     # read-only by default
 
 
+def test_every_action_is_pinned_to_a_commit():
+    """A tag like @v7 can be moved to other code; a commit can't. The version goes beside it, to read it."""
+    wf = (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
+    uses = re.findall(r"uses:\s*(\S+)(.*)", wf)
+    assert uses
+    for action, comment in uses:
+        assert re.fullmatch(r"actions/[\w-]+@[0-9a-f]{40}", action), action
+        assert re.fullmatch(r"\s+# v\d+\.\d+\.\d+", comment), f"{action}: the version goes beside it"
+
+
 def test_build_requirements_are_pinned():
     for f in ("requirements.txt", "requirements-build.txt"):
         for line in (ROOT / f).read_text(encoding="utf-8").splitlines():
@@ -128,7 +138,7 @@ def test_the_release_zip_gets_a_provenance_attestation():
     release = _workflow_job("release")
     for p in ("id-token: write", "attestations: write", "artifact-metadata: write", "contents: write"):
         assert p in release, p
-    assert re.search(r"uses: actions/attest@v\d+\n\s+with:\n\s+subject-path: dist/\*\.zip", release)
+    assert re.search(r"uses: actions/attest@\w+ +# v\d[\d.]*\n\s+with:\n\s+subject-path: dist/\*\.zip", release)
     assert release.index("actions/attest@") < release.index("gh release create")    # never a Release without it
     for f in ("README.md", "README.es.md", "SECURITY.md"):
         assert "gh attestation verify" in (ROOT / f).read_text(encoding="utf-8"), f

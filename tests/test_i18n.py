@@ -138,7 +138,7 @@ def test_index_html_texts_all_have_keys():
     """Every visible HTML text has its data-i18n (the Spanish left there is only a fallback)."""
     html = (UI / "index.html").read_text(encoding="utf-8")
     body = html.split("<body>", 1)[1]
-    body = re.sub(r"<!--.*?-->|<script.*?</script>", "", body, flags=re.S)
+    body = re.sub(r"<!--.*?--!?>|<script\b.*?</script\b[^>]*>", "", body, flags=re.S | re.I)
     orphans = []
     for m in re.finditer(r"<(\w+)([^>]*)>([^<]+)<", body):
         tag, attrs, text = m.groups()
