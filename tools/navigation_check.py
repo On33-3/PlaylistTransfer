@@ -5,6 +5,9 @@ or an .html file dropped on the window could use it. `app.main.guard_navigation`
 away from the app. For each foreign page (another local server, standing in for any website, and a local
 .html file), this runs a small window twice, each in its own process:
 
+The website is opened by the page itself (a link, or script); the .html file by the browser, as when a file is
+dropped on the window (Chromium never lets a web page open a file:// address by itself).
+
 - without the guard: the foreign page must reach the API (the negative control: the check can see it);
 - with the guard: it must not, and the app's own page must still load and reach it.
 
@@ -55,7 +58,7 @@ def probe(target: str, guard: bool) -> int:
     own.write_text(f"""<!doctype html><title>own</title><script>
 window.addEventListener('pywebviewready', () => {{
   window.pywebview.api.ping('own page');
-  setTimeout(() => {{ location.href = {foreign_url!r}; }}, 800);
+  if ({'true' if target == 'http' else 'false'}) setTimeout(() => {{ location.href = {foreign_url!r}; }}, 800);
 }});
 </script>own page""", encoding="utf-8")
 
@@ -67,6 +70,11 @@ window.addEventListener('pywebviewready', () => {{
 
     def watch():
         end = time.time() + 20
+        if target == "file":                   # like a file dropped on the window: the browser navigates
+            while time.time() < end and "own page" not in calls:
+                time.sleep(0.2)
+            time.sleep(0.8)
+            window.load_url(foreign_url)
         while time.time() < end and "foreign page" not in calls:
             time.sleep(0.2)
         time.sleep(1)
