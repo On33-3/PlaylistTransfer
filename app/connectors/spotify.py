@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import re
 import secrets
 import threading
@@ -29,6 +28,7 @@ from app.connectors.base import (LIKED, Connector, ConnectorError, NoNetwork, No
 from app.core.matching import queries_for
 from app.core.models import Duplicate, PlaylistInfo, Song
 from app.i18n import t as tr
+from app.storage.secret import read_secret, write_secret
 
 log = logging.getLogger(__name__)
 
@@ -104,20 +104,18 @@ class SpotifyConnector(Connector):
 
     @staticmethod
     def _read_json(path: Path) -> dict | None:
+        text = read_secret(path)
+        if text is None:
+            return None
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
+            data = json.loads(text)
             return data if isinstance(data, dict) else None
-        except (OSError, ValueError):
+        except ValueError:
             return None
 
     @staticmethod
     def _write_json(path: Path, data: dict) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(data, indent=1), encoding="utf-8")
-        try:
-            os.chmod(path, 0o600)
-        except OSError:
-            pass
+        write_secret(path, json.dumps(data, indent=1))
 
     @property
     def client_id(self) -> str | None:

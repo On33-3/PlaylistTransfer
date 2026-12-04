@@ -4,7 +4,6 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import os
 import re
 import threading
 import time
@@ -19,6 +18,7 @@ from app.connectors.base import (BATCH, LIKED, RATE_LIMIT_WAITS, Connector, Conn
 from app.core.matching import queries_for
 from app.core.models import Duplicate, PlaylistInfo, Song
 from app.i18n import t as tr
+from app.storage.secret import read_secret, write_secret
 
 log = logging.getLogger(__name__)
 
@@ -92,10 +92,14 @@ class YTMusicConnector(Connector):
 
     def _open(self):
         """Opens browser.json and tries the session with a light request. None if it doesn't work.
-        A one-off unreadable answer is not an expired session (it happened: reconnecting was asked for no reason)."""
+        A one-off unreadable answer is not an expired session (it happened: reconnecting was asked for no reason).
+        The file is encrypted: ytmusicapi gets its text, never the path."""
         from ytmusicapi import YTMusic
+        text = read_secret(self.browser_file)
+        if text is None:
+            return None
         try:
-            yt = YTMusic(str(self.browser_file))
+            yt = YTMusic(text)
             self._steady(yt.get_library_playlists, 1)
             return yt
         except Exception as e:
@@ -132,12 +136,7 @@ class YTMusicConnector(Connector):
 
     def save_session(self, jar: dict[str, str], user_agent: str) -> None:
         import ytmusicapi
-        self.browser_file.parent.mkdir(parents=True, exist_ok=True)
-        ytmusicapi.setup(filepath=str(self.browser_file), headers_raw=browser_headers(jar, user_agent))
-        try:
-            os.chmod(self.browser_file, 0o600)
-        except OSError:
-            pass
+        write_secret(self.browser_file, ytmusicapi.setup(filepath=None, headers_raw=browser_headers(jar, user_agent)))
 
     def disconnect(self) -> None:
         self.browser_file.unlink(missing_ok=True)

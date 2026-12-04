@@ -185,7 +185,9 @@ def test_tidal_login_opens_the_link_and_waits_for_approval(tmp_path, monkeypatch
     c._s = fake
     c.connect(None)
     assert opened == ["https://link.tidal.com/ABCDE"] and fake.asked == 3
-    assert json.loads((tmp_path / "tidal_session.json").read_text(encoding="utf-8"))["access_token"] == "a"
+    from app.storage.secret import MAGIC, read_secret
+    assert (tmp_path / "tidal_session.json").read_bytes().startswith(MAGIC)            # saved encrypted
+    assert json.loads(read_secret(tmp_path / "tidal_session.json"))["access_token"] == "a"
 
 
 def test_tidal_login_can_be_cancelled(tmp_path, monkeypatch):
@@ -454,10 +456,12 @@ def test_saved_session_is_recognized_as_browser_auth(tmp_path):
     f = tmp_path / "browser.json"
     c = YTMusicConnector(f, tmp_path)
     c.save_session({"__Secure-3PAPISID": "fake", "SAPISID": "fake", "SID": "x"}, "UA/1.0")
-    data = json.loads(f.read_text(encoding="utf-8"))
+    from app.storage.secret import read_secret
+    assert b"SAPISIDHASH" not in f.read_bytes() and b"fake" not in f.read_bytes()     # saved encrypted
+    data = json.loads(read_secret(f))
     assert data["authorization"].startswith("SAPISIDHASH ")
     from ytmusicapi.auth.types import AuthType
-    assert ytmusicapi.YTMusic(str(f)).auth_type == AuthType.BROWSER
+    assert ytmusicapi.YTMusic(read_secret(f)).auth_type == AuthType.BROWSER
 
 
 # ---------------------------------------------------------------- the shared search (Connector.collect)
@@ -745,3 +749,42 @@ def test_yt_a_playlist_that_cant_be_parsed_gets_a_readable_message():
     with pytest.raises(ConnectorError) as e:
         ytc(MixYT()).read("PLbroken")
     assert "YouTube Music" in str(e.value) and "responseContext" not in str(e.value)
+
+
+def test_yt_the_saved_session_reaches_ytmusicapi_decrypted(tmp_path, monkeypatch):
+    """ytmusicapi gets the session as text: it never reads the encrypted file itself."""
+    from app.storage.secret import write_secret
+    got = []
+
+    class Seen:
+        def __init__(self, auth):
+            got.append(auth)
+
+        def get_library_playlists(self, limit=None):
+            return []
+    monkeypatch.setattr("ytmusicapi.YTMusic", Seen)
+    f = tmp_path / "browser.json"
+    write_secret(f, '{"authorization": "SAPISIDHASH 1_x"}')
+    assert YTMusicConnector(f, tmp_path).status() is Status.CONNECTED
+    assert got == ['{"authorization": "SAPISIDHASH 1_x"}']
+
+
+def test_yt_a_session_that_cant_be_decrypted_asks_to_reconnect(tmp_path):
+    from app.storage.secret import MAGIC
+    f = tmp_path / "browser.json"
+    f.write_bytes(MAGIC + b"from another PC")
+    assert YTMusicConnector(f, tmp_path).status() is Status.EXPIRED
+
+
+def test_tidal_a_session_from_an_older_version_still_works_and_ends_up_encrypted(tmp_path):
+    from app.storage.secret import MAGIC
+    f = tmp_path / "tidal_session.json"
+    f.write_text(json.dumps({"token_type": "Bearer", "access_token": "plain-a", "refresh_token": "r",
+                             "expiry_time": None}), encoding="utf-8")
+    c = TidalConnector(f)
+    loaded = []
+    c._s = type("S", (), {"load_oauth_session": lambda self, *a: loaded.append(a) or True,
+                          "check_login": lambda self: True, "token_type": "Bearer", "access_token": "plain-a",
+                          "refresh_token": "r", "expiry_time": None})()
+    assert c.status() is Status.CONNECTED and loaded[0][1] == "plain-a"
+    assert f.read_bytes().startswith(MAGIC) and b"plain-a" not in f.read_bytes()

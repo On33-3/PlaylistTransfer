@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import re
 import threading
 import time
@@ -17,6 +16,7 @@ from app.core.matching import queries_for
 from app.core.models import Duplicate, PlaylistInfo, Song
 from app.core.models import Cancelled
 from app.i18n import t as tr
+from app.storage.secret import read_secret, write_secret
 
 log = logging.getLogger(__name__)
 
@@ -56,10 +56,11 @@ class TidalConnector(Connector):
         return self._s
 
     def _load_saved(self) -> bool:
-        if not self.session_file.exists():
+        text = read_secret(self.session_file)
+        if text is None:
             return False
         try:
-            d = json.loads(self.session_file.read_text(encoding="utf-8"))
+            d = json.loads(text)
             expiry = datetime.fromisoformat(d["expiry_time"]) if d.get("expiry_time") else None
             s = self._session()
             return bool(s.load_oauth_session(d["token_type"], d["access_token"],
@@ -71,17 +72,12 @@ class TidalConnector(Connector):
     def _save(self) -> None:
         s = self._session()
         expiry = s.expiry_time
-        self.session_file.parent.mkdir(parents=True, exist_ok=True)
-        self.session_file.write_text(json.dumps({
+        write_secret(self.session_file, json.dumps({
             "token_type": s.token_type,
             "access_token": s.access_token,
             "refresh_token": s.refresh_token,
             "expiry_time": expiry.isoformat() if expiry else None,
-        }), encoding="utf-8")
-        try:
-            os.chmod(self.session_file, 0o600)
-        except OSError:
-            pass
+        }))
 
     def status(self) -> Status:
         if self._loaded and self._session().check_login():

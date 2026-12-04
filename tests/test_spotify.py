@@ -508,3 +508,21 @@ def test_refreshing_the_token_keeps_the_permissions_it_had(tmp_path, api):
     c = make(tmp_path, api)
     c._store({"access_token": "tok2", "expires_in": 3600})
     assert c.status() is Status.CONNECTED
+
+
+def test_the_session_and_the_client_id_are_saved_encrypted(tmp_path, api):
+    from app.storage.secret import MAGIC
+    c = make(tmp_path, api)
+    for f in (c.session_file, c.app_file):
+        assert f.read_bytes().startswith(MAGIC)
+    assert b"tok0" not in c.session_file.read_bytes() and CID.encode() not in c.app_file.read_bytes()
+    again = make(tmp_path, api, client_id=None, logged=False)                 # a new start of the app reads them
+    assert again.client_id == CID and again.status() is Status.CONNECTED
+
+
+def test_a_spotify_session_that_cant_be_decrypted_asks_to_connect_again(tmp_path, api):
+    from app.storage.secret import MAGIC
+    c = make(tmp_path, api)
+    c.session_file.write_bytes(MAGIC + b"from another PC")
+    again = make(tmp_path, api, client_id=None, logged=False)
+    assert again.client_id == CID and again.status() is not Status.CONNECTED
