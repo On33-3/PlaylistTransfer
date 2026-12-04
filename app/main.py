@@ -53,12 +53,34 @@ def own_taskbar_icon() -> None:
         pass
 
 
+class HidingFormatter(logging.Formatter):
+    """Nothing that opens an account reaches app.log, which is what someone attaches to an issue. tidalapi
+    logs every failed request at INFO with its URL, and the URL carries the session id; errors can carry
+    tokens or cookies. Applied to the whole line, tracebacks included, whoever wrote it."""
+    import re as _re
+    HIDE = [
+        _re.compile(r"(?i)([?&](?:sessionId|access_token|refresh_token|token|code|code_verifier|client_secret)=)[^&\s'\"]+"),
+        _re.compile(r"(?i)(\bBearer\s+)[^\s'\",}]+"),
+        _re.compile(r"(?i)(\bSAPISIDHASH\s+)[^\s'\",}]+"),
+        _re.compile(r"(?i)([\"']?(?:access_token|refresh_token|id_token|cookie|authorization|code_verifier)[\"']?\s*[:=]\s*[\"']?)"
+                    r"(?!Bearer\b|SAPISIDHASH\b)[^\s'\",}&]+"),
+        _re.compile(r"(\b(?:__Secure-[0-9A-Za-z]+|__Host-[0-9A-Za-z]+|SAPISID|APISID|HSID|SSID|SID|LOGIN_INFO)=)[^;\s'\"]+"),
+    ]
+
+    def format(self, record: logging.LogRecord) -> str:
+        text = super().format(record)
+        for pattern in self.HIDE:
+            text = pattern.sub(r"\1<hidden>", text)
+        return text
+
+
 def setup_logging() -> Path:
-    """app.log in the data folder, with a cap: up to 1 MB and one previous copy (app.log.1)."""
+    """app.log in the data folder, with a cap: up to 1 MB and one previous copy (app.log.1). Sessions,
+    tokens and cookies are hidden (HidingFormatter)."""
     from logging.handlers import RotatingFileHandler
     log_file = paths.data_dir() / "app.log"
     handler = RotatingFileHandler(log_file, maxBytes=1_000_000, backupCount=1, encoding="utf-8")
-    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    handler.setFormatter(HidingFormatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     root = logging.getLogger()
     root.addHandler(handler)
     root.setLevel(logging.INFO)

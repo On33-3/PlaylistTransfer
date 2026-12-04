@@ -60,6 +60,45 @@ def test_the_log_has_a_size_limit(data_dir):
                 root.removeHandler(h)
 
 
+SECRETS = ["3f2b6c1e-9a7d-4e21-b8c4-5d6e7f809a1b", "eyJhbGciOiJIUzI1NiJ9.payload.sig", "tok-REFRESH-1234567890",
+           "1764850000_0a1b2c3d4e5f60718293a4b5c6d7e8f901234567", "AJi4QfH-sapisid-value", "g.a000-SID-cookie-value",
+           "PKCE-verifier-abcdefghijklmnop", "auth-code-0987654321"]
+
+
+def test_the_log_never_keeps_a_session(data_dir):
+    """tidalapi logs every failed request, at INFO, with its URL, and the URL carries the session id; errors can
+    carry tokens or cookies too. app.log is what someone attaches to an issue: none of it may reach the file
+    (found reviewing tidalapi's code, 2026-12-04)."""
+    import requests
+    root = logging.getLogger()
+    before = list(root.handlers)
+    try:
+        log_file = main.setup_logging()
+        log = logging.getLogger("tidalapi.request")
+        url = f"https://api.tidal.com/v1/search?sessionId={SECRETS[0]}&countryCode=AR&limit=50"
+        log.info("Request resulted in exception {}".format(requests.HTTPError(f"404 Client Error: Not Found for url: {url}")))
+        log.warning("headers: {'authorization': 'Bearer %s'}", SECRETS[1])
+        log.info('saved {"access_token": "%s", "refresh_token": "%s"}', SECRETS[1], SECRETS[2])
+        log.info("authorization: SAPISIDHASH %s", SECRETS[3])
+        log.info("cookie: __Secure-3PAPISID=%s; SAPISID=%s; SID=%s; PREF=f6=40000000", SECRETS[4], SECRETS[4], SECRETS[5])
+        log.info("token request: grant_type=authorization_code&code=%s&code_verifier=%s", SECRETS[7], SECRETS[6])
+        try:
+            raise ValueError(f"failed for {url}")
+        except ValueError:
+            log.exception("with a traceback")
+        for h in root.handlers:
+            h.flush()
+        text = log_file.read_text(encoding="utf-8")
+        assert not [s for s in SECRETS if s in text]
+        assert "api.tidal.com/v1/search" in text and "countryCode=AR" in text and "PREF=f6=40000000" in text
+        assert text.count("<hidden>") >= len(SECRETS)
+    finally:
+        for h in root.handlers[:]:
+            if h not in before:
+                h.close()
+                root.removeHandler(h)
+
+
 def test_the_smoke_test_notices_a_module_missing_from_the_package(monkeypatch):
     """The window opens even without tidalapi: it would only fail on clicking Connect."""
     import importlib
