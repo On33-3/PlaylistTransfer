@@ -254,6 +254,36 @@ def main() -> None:
         sys.exit(1)
 
 
+def _origin(uri: str) -> str:
+    from urllib.parse import urlsplit
+    parts = urlsplit(uri)
+    return f"{parts.scheme.lower()}://{parts.netloc.lower()}"
+
+
+def guard_navigation(window) -> None:
+    """The window never leaves the app. pywebview hands the API to whatever page the window shows and never
+    checks where a call comes from (read in its code, 2026-12-04): a link or an .html file dropped on the
+    window could remove songs or erase everything. Every navigation away from the app's own address
+    (pywebview's local server, `window.real_url`) is cancelled; without that address, every one is."""
+    log = logging.getLogger(__name__)
+
+    def on_navigation(_sender, args) -> None:
+        uri = str(args.Uri)
+        if uri == "about:blank" or (window.real_url and _origin(uri) == _origin(window.real_url)):
+            return
+        args.Cancel = True
+        log.warning("Blocked the window from leaving the app (%s)", _origin(uri) if "://" in uri else uri.split(":")[0])
+
+    def attach(*_) -> None:
+        native = getattr(getattr(window, "native", None), "webview", None)
+        if native is None:
+            log.warning("Couldn't reach the window's browser to keep it inside the app")
+            return
+        native.NavigationStarting += on_navigation
+
+    window.events.shown += attach
+
+
 def run() -> None:
     import webview
 
@@ -265,6 +295,10 @@ def run() -> None:
     width, height = window_size(*area) if area else (WIDTH, HEIGHT)
     window = webview.create_window(TITLE, url=str(ui_dir() / "index.html"), js_api=api, width=width, height=height,
                                    min_size=(MIN_WIDTH, MIN_HEIGHT), background_color="#F3F1FA")
+    guard_navigation(window)
+    # The UI has no links; one asking for a new window would be handed to Windows (any address or program):
+    # it goes to the same window instead, where guard_navigation stops it
+    webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = False
 
     def save_dialog(default_name: str):
         documents = Path.home() / "Documents"

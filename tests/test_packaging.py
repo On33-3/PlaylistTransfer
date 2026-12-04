@@ -204,3 +204,11 @@ def test_dotnet_trusts_the_app_files_even_marked_as_downloaded():
     assert 'app_dir / "PlaylistTransfer.exe.config"' in build
     workflow = (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
     assert "Marked as downloaded from the internet, the .exe still opens" in workflow
+
+
+def test_ci_checks_in_a_real_window_that_no_other_page_reaches_the_api():
+    """tools/navigation_check.py opens windows, so it runs on GitHub Actions, with its negative control."""
+    build = _workflow_job("build")
+    assert "run: python tools/navigation_check.py" in build
+    tool = (ROOT / "tools" / "navigation_check.py").read_text(encoding="utf-8")
+    assert "guard=False" in tool and "must be True" in tool and "from app.main import guard_navigation" in tool

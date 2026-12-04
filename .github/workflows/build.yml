@@ -51,6 +51,10 @@ jobs:
           $v = python -c "import app; print(app.__version__)"
           if ("v$v" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} does not match version $v" }
 
+      # In a real window (it can't run on the author's PC: it opens windows). A negative control included
+      - name: A page from somewhere else can't use the app's API
+        run: python tools/navigation_check.py
+
       - run: python packaging/build.py
 
       - name: The .exe opens without Python on PATH

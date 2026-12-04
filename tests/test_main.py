@@ -174,17 +174,82 @@ def test_the_window_is_created_with_the_size_that_fits(monkeypatch, data_dir):
         class FileDialog:
             SAVE = 30
 
+        settings = {"OPEN_EXTERNAL_LINKS_IN_BROWSER": True}
+
         def create_window(self, *a, **kw):
             created.update(kw)
-            return object()
+            created["window"] = _fake_window()
+            return created["window"]
 
         def start(self, *a, **kw):
             pass
-    monkeypatch.setitem(sys.modules, "webview", FakeWebview())
+    fake = FakeWebview()
+    monkeypatch.setitem(sys.modules, "webview", fake)
     monkeypatch.setattr(main, "work_area", lambda: (1280, 688))
     main.run()
     assert (created["width"], created["height"]) == (1120, 648)
     assert created["min_size"] == (main.MIN_WIDTH, main.MIN_HEIGHT)
+    # The window never leaves the app, and a link asking for a new window isn't handed to Windows
+    assert created["window"].events.shown.items and fake.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] is False
+
+
+class _Event:
+    """Like pywebview's Event and a .NET event: handlers are added with +=."""
+
+    def __init__(self):
+        self.items = []
+
+    def __iadd__(self, handler):
+        self.items.append(handler)
+        return self
+
+    def fire(self, *args):
+        for handler in self.items:
+            handler(*args)
+
+
+class _NavigationArgs:
+    def __init__(self, uri):
+        self.Uri, self.Cancel = uri, False
+
+
+def _fake_window(real_url="http://127.0.0.1:42001/index.html"):
+    from types import SimpleNamespace
+    return SimpleNamespace(real_url=real_url, events=SimpleNamespace(shown=_Event()),
+                           native=SimpleNamespace(webview=SimpleNamespace(NavigationStarting=_Event())))
+
+
+@pytest.mark.parametrize("uri, allowed", [
+    ("http://127.0.0.1:42001/index.html", True),
+    ("http://127.0.0.1:42001/styles.css#top", True),
+    ("HTTP://127.0.0.1:42001/", True),
+    ("about:blank", True),
+    ("https://example.com/", False),
+    ("http://127.0.0.1:9999/page.html", False),        # another program on this PC
+    ("http://localhost:42001/", False),
+    ("file:///C:/Users/someone/Downloads/page.html", False),   # an .html file dropped on the window
+    ("data:text/html,<script>alert(1)</script>", False),
+    ("javascript:alert(1)", False),
+])
+def test_the_window_never_leaves_the_app(uri, allowed):
+    """pywebview hands the API to whatever page the window shows and never checks where a call comes from
+    (read in its code, 2026-12-04): a link or an .html file dropped on the window could remove songs or erase
+    everything. Any navigation away from the app's own address is cancelled."""
+    window = _fake_window()
+    main.guard_navigation(window)
+    window.events.shown.fire()
+    args = _NavigationArgs(uri)
+    window.native.webview.NavigationStarting.fire(None, args)
+    assert args.Cancel is (not allowed)
+
+
+def test_without_the_apps_address_the_window_goes_nowhere():
+    window = _fake_window(real_url=None)
+    main.guard_navigation(window)
+    window.events.shown.fire()
+    args = _NavigationArgs("https://example.com/")
+    window.native.webview.NavigationStarting.fire(None, args)
+    assert args.Cancel is True
 
 
 def test_the_work_area_is_read_from_windows():
