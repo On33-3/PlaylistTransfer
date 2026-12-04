@@ -282,6 +282,21 @@ def test_the_window_never_leaves_the_app(uri, allowed):
     assert args.Cancel is (not allowed)
 
 
+def test_the_apps_address_is_fixed_when_the_window_opens():
+    """pywebview changes `real_url` to whatever the window is told to load: following it let a page loaded by
+    the browser itself (like a dropped file) allow itself. Found by tools/navigation_check.py on GitHub Actions."""
+    window = _fake_window()
+    main.guard_navigation(window)
+    window.events.shown.fire()
+    window.real_url = "file:///C:/Users/someone/Downloads/page.html"     # what pywebview's load_url does
+    args = _NavigationArgs(window.real_url)
+    window.native.webview.NavigationStarting.fire(None, args)
+    assert args.Cancel is True
+    own = _NavigationArgs("http://127.0.0.1:42001/index.html")
+    window.native.webview.NavigationStarting.fire(None, own)
+    assert own.Cancel is False
+
+
 def test_without_the_apps_address_the_window_goes_nowhere():
     window = _fake_window(real_url=None)
     main.guard_navigation(window)

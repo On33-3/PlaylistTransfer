@@ -286,17 +286,20 @@ def guard_navigation(window) -> None:
     """The window never leaves the app. pywebview hands the API to whatever page the window shows and never
     checks where a call comes from (read in its code, 2026-12-04): a link or an .html file dropped on the
     window could remove songs or erase everything. Every navigation away from the app's own address
-    (pywebview's local server, `window.real_url`) is cancelled; without that address, every one is."""
+    (pywebview's local server) is cancelled; without that address, every one is. The address is fixed when the
+    window opens: pywebview changes `real_url` to whatever the window is told to load."""
     log = logging.getLogger(__name__)
+    app_origin = {"value": None}
 
     def on_navigation(_sender, args) -> None:
         uri = str(args.Uri)
-        if uri == "about:blank" or (window.real_url and _origin(uri) == _origin(window.real_url)):
+        if uri == "about:blank" or (app_origin["value"] and _origin(uri) == app_origin["value"]):
             return
         args.Cancel = True
         log.warning("Blocked the window from leaving the app (%s)", _origin(uri) if "://" in uri else uri.split(":")[0])
 
     def attach(*_) -> None:
+        app_origin["value"] = _origin(window.real_url) if window.real_url else None
         native = getattr(getattr(window, "native", None), "webview", None)
         if native is None:
             log.warning("Couldn't reach the window's browser to keep it inside the app")
