@@ -2,6 +2,11 @@
 
 What changed in each version. Up to v0.3.14 the app was published privately; v0.4.0 is the first public release, under the GPL-3.0.
 
+## Unreleased
+
+- **Links with spaces, quotes or control characters are never opened.** A link goes to the browser's command line, where that could pass for another argument. Only the app's own page can ask to open one, so nobody could use it.
+- **Attack tests:** a web page trying the sign-in browser's debugging port or the window's local server, tricky links, and tampered session files ([SECURITY.md](https://github.com/On33-3/PlaylistTransfer/blob/main/SECURITY.md#trying-to-break-in)).
+
 ## v0.4.4 (2026-12-09)
 
 - **Your sessions are saved encrypted** with Windows (DPAPI), tied to your Windows user: another user of the PC, or a copy of the files on another PC, can't read them. Sessions saved by an older version keep working and are encrypted the first time.

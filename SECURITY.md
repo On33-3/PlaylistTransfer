@@ -53,6 +53,18 @@ Two problems were found and fixed in v0.4.4:
 
 Also checked: pywebview's local server only listens on `127.0.0.1` and only serves the interface's folder, and its `/js_api` address runs nothing in this version.
 
+## Trying to break in
+
+Also in December 2026, the app was attacked on purpose from where someone could reach it without already running code on your PC: a web page you visit, a link, and the files the app keeps. Each attempt is a test in [`tests/test_attacks.py`](tests/test_attacks.py), and runs on every change:
+
+- **A web page tries the sign-in browser's debugging port** (open on your PC while you sign in to YouTube Music), even knowing its exact address: it can't connect or read it. A real Edge makes the attempt, with a negative control: launched with `--remote-allow-origins=*`, the page gets in, so the test would notice.
+- **A web page tries to read files through the window's local server** (`../` and its encoded forms): nothing outside the interface's folder comes out. Its `/js_api` address, called with the right id, runs nothing, and a test fails if a pywebview update ever plugs something into it.
+- **Tricky links** (another site that starts like a music service, `user@host`, `file:`, `javascript:`, another port): none opens. **One problem was found and fixed:** a music-service link with a space, a quote or a control character passed the check, and links go to the browser's command line, where that could pass for another argument. Only the app's own page can ask to open a link, so nobody could use it; now those links are refused.
+- **Broken or tampered session files** (empty, cut in half, wrong types, fake encryption marker): the app still opens and every service says where it stands.
+- Already covered by older tests: the Spotify sign-in refuses an answer with another `state` and only listens on `127.0.0.1`; nothing a service returns runs as code; odd values sent to the API never crash it.
+
+Not covered: WebView2 (the browser inside the window, updated by Microsoft), the parts of the libraries the app doesn't use, and anything like a professional penetration test.
+
 ## Checking a download
 
 The `.exe` isn't digitally signed yet. The README's [Windows warnings](README.md#windows-warnings) explain how to check that a download is the one built by GitHub Actions from this code.
