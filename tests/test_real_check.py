@@ -1,6 +1,8 @@
 """The real-account check (tools/real_check.py) never writes: this proves it with the fake services."""
 from __future__ import annotations
 
+import pytest
+
 from tests.fakes import S
 from tests.ui_helpers import make_api
 from tools.real_check import BLOCKED_API, WRITES, guard
@@ -101,3 +103,22 @@ def test_the_spotify_test_playlist_is_deleted_the_way_spotify_allows_since_2026(
     c = Spotify()
     delete_playlist(c, "abc123")
     assert c.calls == [("DELETE", "/me/library", {"params": {"uris": "spotify:playlist:abc123"}})]
+
+
+def test_a_just_created_playlist_the_service_cant_read_yet_is_waited_for(monkeypatch):
+    """Right after creating a playlist, YouTube Music once answered without its contents (2026-12-09): the
+    check waits and reads again, as with any change the service hasn't shown yet."""
+    import tools.real_check as rc
+    from app.connectors.base import ConnectorError
+    monkeypatch.setattr(rc.time, "sleep", lambda s: None)
+    answers = iter([ConnectorError("not ready"), ConnectorError("not ready"), True])
+
+    def check():
+        a = next(answers)
+        if isinstance(a, Exception):
+            raise a
+        return a
+    rc.settle(check, "the test playlist does not have the 5 songs")
+    with pytest.raises(AssertionError, match="not ready"):
+        monkeypatch.setattr(rc, "SETTLE", 0)
+        rc.settle(lambda: (_ for _ in ()).throw(ConnectorError("not ready")), "the test playlist does not have the 5 songs")

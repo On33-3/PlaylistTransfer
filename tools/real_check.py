@@ -184,10 +184,18 @@ def two_unliked(c, liked_ids: set[str]):
 
 
 def settle(check, what: str):
-    """Waits for the service to show the change (YouTube Music can take a few seconds)."""
+    """Waits for the service to show the change (YouTube Music can take a few seconds). Right after creating
+    a playlist, YouTube Music may not serve it yet (an error when reading it): that's waited for too."""
+    from app.connectors.base import ConnectorError
     until = time.monotonic() + SETTLE
-    while not check():
-        assert time.monotonic() < until, f"after {SETTLE} s, {what}"
+    while True:
+        try:
+            if check():
+                return
+            why = what
+        except ConnectorError as e:
+            why = f"{what} (reading it: {e})"
+        assert time.monotonic() < until, f"after {SETTLE} s, {why}"
         time.sleep(2)
 
 
@@ -398,9 +406,9 @@ def confirm_dialog(run, page, attempts):
     return f"«{said}», cancelled"
 
 
-def sandbox_remove(run, page, api, c, sandbox, created):
-    """A new playlist with A, B, C, A, B: the real screen finds the two duplicates, they're really
-    removed (through the confirmation) and A, B, C is left."""
+def sandbox_check(run, page, c, sandbox, created, box):
+    """A new playlist with A, B, C, A, B: the real screen finds the two duplicates, ticked. They stay on
+    screen for the next steps (`box` keeps what sandbox_remove needs)."""
     old = leftovers(c)
     for pid in old:                              # from an interrupted run
         delete_playlist(c, pid)
@@ -427,6 +435,16 @@ def sandbox_remove(run, page, api, c, sandbox, created):
     assert [r["title"] for r in rows] == [a.title, b.title] and all(r["checked"] for r in rows), \
         f"expected «{a.title}» and «{b.title}» ticked, and found {rows}"
     run.shot(page, f"test-duplicates-{c.key}")
+    box.update(pid=pid, songs=(a, b, x))
+    again = f"; first deleted {len(old)} left over by another run" if old else ""
+    return f"copied 3 from «{source}», added A, B, C, A, B and both duplicates show ticked{again}"
+
+
+def sandbox_remove(run, page, api, c, box):
+    """The two duplicates of the test playlist are really removed (through the confirmation) and A, B, C is left."""
+    if not box:
+        return Skip("no test playlist")
+    pid, (a, b, x) = box["pid"], box["songs"]
     page.click("#remove")
     page.wait_for_selector("#confirm[open]")
     page.click("#confirm-yes")
@@ -442,8 +460,7 @@ def sandbox_remove(run, page, api, c, sandbox, created):
     settle(lambda: [s.id for s in c.read(pid)[1]] == [a.id, b.id, x.id], "the test playlist did not end up as A, B, C")
     h = api.history(limit=1)[0]
     assert h["kind"] == "dedupe" and h["removed"] == 2 and h["source_name"] == SANDBOX_NAME, f"the history did not record it: {h}"
-    again = f"; first deleted {len(old)} left over by another run" if old else ""
-    return f"copied 3 from «{source}», added A, B, C, A, B and A, B, C was left{again}"
+    return "removed the 2 duplicates and A, B, C was left"
 
 
 def liked_add_remove(c, liked):
@@ -540,15 +557,28 @@ def main() -> int:
             run.step(f"Duplicates in {n}: before checking", before_check, run, page, check, key)
             if i == 0:
                 run.step(f"Duplicates in {n}: cancel halfway", cancel_midway, run, page, key)
+            skipped = set()                  # without duplicates in your playlists, these run on the test playlist
             if run.step(f"Duplicates in {n}: check all", scan_all, run, page, key):
-                run.step(f"Duplicates in {n}: the result", result_checks, run, page, check)
-                run.step(f"Duplicates in {n}: smallest window", smallest_window, run, page, check)
-                run.step(f"Duplicates in {n}: the confirmation", confirm_dialog, run, page, attempts)
+                for what, fn, args_ in (("the result", result_checks, (run, page, check)),
+                                        ("smallest window", smallest_window, (run, page, check)),
+                                        ("the confirmation", confirm_dialog, (run, page, attempts))):
+                    run.step(f"Duplicates in {n}: {what}", fn, *args_)
+                    if run.results[-1][1] == "SKIPPED":
+                        skipped.add(what)
+                if run.results[-3][1] == "SKIPPED":   # the smallest window was measured with nothing found
+                    skipped.add("smallest window")
             # For real, in a playlist the check creates and deletes
-            c, created = api._connectors[key], []
+            c, created, box = api._connectors[key], [], {}
             try:
-                run.step(f"Duplicates in {n}: remove for real in a test playlist", sandbox_remove,
-                         run, page, api, c, sandbox, created)
+                if run.step(f"Duplicates in {n}: a test playlist with duplicates", sandbox_check,
+                            run, page, c, sandbox, created, box):
+                    for what, fn, args_ in (("the result", result_checks, (run, page, check)),
+                                            ("smallest window", smallest_window, (run, page, check)),
+                                            ("the confirmation", confirm_dialog, (run, page, attempts))):
+                        if what in skipped:
+                            run.step(f"Duplicates in {n}: {what} (test playlist)", fn, *args_)
+                    run.step(f"Duplicates in {n}: remove for real in the test playlist", sandbox_remove,
+                             run, page, api, c, box)
             finally:
                 run.step(f"Duplicates in {n}: delete the test playlist", sandbox_delete, c, sandbox, created)
             run.step(f"Liked songs in {n}: like and unlike two songs", liked_add_remove, c, liked)
