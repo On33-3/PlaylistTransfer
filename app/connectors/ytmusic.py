@@ -209,15 +209,21 @@ class YTMusicConnector(Connector):
         return count if isinstance(count, int) else None
 
     def read(self, playlist_id: str) -> tuple[str, list[Song]]:
-        try:
-            pl = self._steady(self._ready().get_playlist, LIKED_LIST if playlist_id == LIKED else playlist_id, None)
-        except (KeyError, IndexError, TypeError) as e:
-            # ytmusicapi couldn't find the songs in YouTube's answer. It happens with the mixes YouTube makes
-            # (ids RD…) saved to the library: they aren't read like a playlist (seen on 2026-11-27). The raw
-            # error is a whole YouTube answer: the log keeps the start, the user gets a sentence
-            log.warning("YouTube Music: couldn't read %s: %s: %.200s", playlist_id, type(e).__name__, e)
-            raise ConnectorError(tr("err.yt_mix") if playlist_id.startswith("RD")
-                                 else tr("err.playlist_unreadable", service=self.name)) from e
+        # ytmusicapi can't find the songs in YouTube's answer. The mixes YouTube makes (ids RD…) saved to the
+        # library are never read like a playlist (seen on 2026-11-27). A normal playlist is sometimes answered
+        # without its contents and fine a moment later (seen on 2026-12-09): it's waited for, on screen.
+        # The raw error is a whole YouTube answer: the log keeps the start, the user gets a sentence
+        waits = () if playlist_id.startswith("RD") else RATE_LIMIT_WAITS
+        for attempt in range(len(waits) + 1):
+            try:
+                pl = self._steady(self._ready().get_playlist, LIKED_LIST if playlist_id == LIKED else playlist_id, None)
+                break
+            except (KeyError, IndexError, TypeError) as e:
+                log.warning("YouTube Music: couldn't read %s: %s: %.200s", playlist_id, type(e).__name__, e)
+                if attempt == len(waits):
+                    raise ConnectorError(tr("err.yt_mix") if playlist_id.startswith("RD")
+                                         else tr("err.playlist_unreadable", service=self.name)) from e
+                self.pause(waits[attempt], "retry")
         songs = [self.to_song(t) for t in pl.get("tracks", []) if t.get("title")]
         if playlist_id == LIKED:
             return tr("playlist.liked"), songs

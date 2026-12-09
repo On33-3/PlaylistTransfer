@@ -745,10 +745,42 @@ def test_yt_a_mix_says_it_is_a_mix_instead_of_the_raw_answer():
     assert "mix" in str(e.value) and "responseContext" not in str(e.value)
 
 
-def test_yt_a_playlist_that_cant_be_parsed_gets_a_readable_message():
+def test_yt_a_playlist_that_cant_be_parsed_gets_a_readable_message(monkeypatch):
+    monkeypatch.setattr("app.connectors.ytmusic.time.sleep", lambda s: None)
     with pytest.raises(ConnectorError) as e:
         ytc(MixYT()).read("PLbroken")
     assert "YouTube Music" in str(e.value) and "responseContext" not in str(e.value)
+
+
+class OnceWithoutContentsYT(FakeYT):
+    """YouTube Music answered a normal playlist without its contents once, then fine (seen on 2026-12-09)."""
+    def __init__(self, bad=1):
+        super().__init__([{"title": "Uno", "videoId": "v1", "artists": [{"name": "A"}]}])
+        self.bad, self.reads = bad, 0
+
+    def get_playlist(self, pid, limit=None):
+        self.reads += 1
+        if pid.startswith("RD") or self.reads <= self.bad:
+            raise KeyError("Unable to find 'contents' using path ['contents'] on {'responseContext': {...}}")
+        return super().get_playlist(pid, limit)
+
+
+def test_yt_a_playlist_answered_without_contents_once_is_read_again_saying_so(monkeypatch):
+    """Only a mix never has contents. A normal playlist answered without them is waited for, with the wait
+    on screen, and read again."""
+    monkeypatch.setattr("app.connectors.ytmusic.time.sleep", lambda s: None)
+    client, said = OnceWithoutContentsYT(bad=1), []
+    c = ytc(client)
+    c._listener = said.append
+    assert [s.id for s in c.read("PL1")[1]] == ["v1"] and client.reads == 2
+    assert [e["why"] for e in said if e["type"] == "waiting"] == ["retry"]
+
+
+def test_yt_a_mix_is_not_retried():
+    client = OnceWithoutContentsYT(bad=0)
+    with pytest.raises(ConnectorError) as e:
+        ytc(client).read("RDEMI0V0e34vA6znf4KLMCIbbQ")
+    assert "mix" in str(e.value) and client.reads == 1
 
 
 def test_yt_the_saved_session_reaches_ytmusicapi_decrypted(tmp_path, monkeypatch):
