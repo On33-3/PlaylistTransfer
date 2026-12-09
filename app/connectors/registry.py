@@ -59,5 +59,8 @@ def build_connectors() -> dict[str, Connector]:
 
 
 def is_allowed_link(url: str) -> bool:
-    """Only links to the music services are opened (never just any address)."""
-    return any(str(url).startswith(prefix) for s in SERVICES for prefix in s.links)
+    """Only links to the music services are opened (never just any address). The link goes to the browser's
+    command line, so nothing in it can pass for another argument: no spaces, quotes or control characters."""
+    if not isinstance(url, str) or any(c.isspace() or c in '"\\' or ord(c) < 32 or ord(c) == 127 for c in url):
+        return False
+    return any(url.startswith(prefix) for s in SERVICES for prefix in s.links)
