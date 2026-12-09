@@ -46,7 +46,7 @@ In December 2026 the code of every library inside the `.exe` was reviewed instea
 - **Binaries.** Python's and Microsoft's are signed. The unsigned ones were checked: `Python.Runtime.dll` has the same code as the copy pythonnet publishes on NuGet (all 3,696 methods), `ClrLoader.dll` matches its public source, and none of them imports networking, registry or process functions.
 - **What the code does.** In the functions the app uses, tidalapi only talks to Tidal and ytmusicapi only sends your cookies to `music.youtube.com`. No library reads browsers, keys or other personal files, and nothing hidden or encoded was found.
 
-Two problems were found and fixed (after v0.4.3):
+Two problems were found and fixed in v0.4.4:
 
 - **pywebview gives the app's API to whatever page the window shows**, and doesn't check where a call comes from. A link or an `.html` file dropped on the window could have used it to remove songs or erase everything. Now the window never leaves the app. It's checked in a real window on GitHub Actions, with a negative control: `tools/navigation_check.py`.
 - **tidalapi logs every failed request with its URL**, and the URL carries your Tidal session id. Now `app.log` hides sessions, tokens and cookies, whoever writes them.

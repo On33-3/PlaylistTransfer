@@ -2,7 +2,7 @@
 
 What changed in each version. Up to v0.3.14 the app was published privately; v0.4.0 is the first public release, under the GPL-3.0.
 
-## Unreleased
+## v0.4.4 (2026-12-09)
 
 - **Your sessions are saved encrypted** with Windows (DPAPI), tied to your Windows user: another user of the PC, or a copy of the files on another PC, can't read them. Sessions saved by an older version keep working and are encrypted the first time.
 - **Everything that goes into the `.exe` is locked to exact versions and their hashes,** and the build's GitHub Actions are pinned to exact commits.
