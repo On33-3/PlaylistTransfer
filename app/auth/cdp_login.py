@@ -124,6 +124,12 @@ def free_port() -> int:
         return sock.getsockname()[1]
 
 
+def browser_command(exe: Path, port: int, profile: Path, url: str) -> list[str]:
+    """How the sign-in browser is launched: its own profile, and a debugging port only this PC can reach."""
+    return [str(exe), f"--remote-debugging-port={port}", f"--user-data-dir={profile.resolve()}",
+            "--no-first-run", "--no-default-browser-check", "--new-window", url]
+
+
 def devtools_info(port: int) -> dict:
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # localhost: no proxy
     with opener.open(f"http://127.0.0.1:{port}/json/version", timeout=2) as r:
@@ -173,9 +179,7 @@ def login_and_read_cookies(exe: Path, browser_name: str, profiles_dir: Path, log
     profile.mkdir(parents=True, exist_ok=True)
     forget_previous_tabs(profile)
     try:
-        proc = subprocess.Popen([str(exe), f"--remote-debugging-port={port}",
-                                 f"--user-data-dir={profile.resolve()}", "--no-first-run",
-                                 "--no-default-browser-check", "--new-window", login_url])
+        proc = subprocess.Popen(browser_command(exe, port, profile, login_url))
     except OSError as e:
         raise LoginError(tr("err.browser_open_failed", name=browser_name, detail=e)) from e
 
