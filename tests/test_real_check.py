@@ -85,3 +85,19 @@ def test_the_window_step_fails_if_the_app_was_already_open(tmp_path, monkeypatch
             smoke()
     finally:
         main.release_instance()
+
+
+def test_the_spotify_test_playlist_is_deleted_the_way_spotify_allows_since_2026():
+    """Spotify removed DELETE /playlists/{id}/followers in 2026 (403): a playlist leaves the library with /me/library."""
+    from tools.real_check import delete_playlist
+
+    class Spotify:
+        key = "spotify"
+        calls = []
+
+        def _call(self, method, path, **kwargs):
+            self.calls.append((method, path, kwargs))
+
+    c = Spotify()
+    delete_playlist(c, "abc123")
+    assert c.calls == [("DELETE", "/me/library", {"params": {"uris": "spotify:playlist:abc123"}})]

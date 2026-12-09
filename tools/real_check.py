@@ -138,8 +138,8 @@ def delete_playlist(c, pid: str) -> None:
         c._editable(pid).delete()
     elif c.key == "ytmusic":
         c._ready().delete_playlist(pid)
-    else:                                       # on Spotify, deleting is unfollowing it (like its app does)
-        c._call("DELETE", f"/playlists/{pid}/followers")
+    else:                                       # on Spotify, deleting is removing it from your library (like its app does);
+        c._call("DELETE", "/me/library", params={"uris": f"spotify:playlist:{pid}"})  # /followers is gone since 2026: 403
 
 
 def leftovers(c) -> list[str]:
