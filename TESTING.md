@@ -6,7 +6,7 @@ PlaylistTransfer changes people's playlists. A wrong match adds a song nobody as
 
 **At a glance** (December 2026)
 
-- **577 automated tests**, about 90 seconds on a laptop, run on every code push, on a fresh GitHub Actions Windows machine.
+- **578 automated tests**, about 90 seconds on a laptop, run on every code push, on a fresh GitHub Actions Windows machine.
 - The interface is tested **in the same engine the window uses** (Chromium, through Playwright and Edge), and design rules are measured on every screen.
 - Before each release, **the real interface runs against real accounts**, with every write blocked except inside a throwaway playlist the check creates and deletes, and liking and unliking two test songs.
 - Each release is built and opened on a fresh GitHub Actions Windows machine, with Python taken out of `PATH` (it is still installed there), before it is published with a SHA-256 checksum.
@@ -37,7 +37,7 @@ Counts as of December 2026.
 | Interface, end to end | Every screen driven in headless Edge with Playwright, talking to the real API over the same bridge the window uses. | `tests/test_ui_*.py` | 67 |
 | Languages | Spanish and English have the same keys; English screens show no Spanish words. | `test_i18n` | 21 |
 | Packaging and startup | Icon, version info, licenses of what is bundled, package size limit, the `.exe` built only from hash-locked dependencies, the release zip's provenance attestation, actions pinned to commits, a startup failure is shown and logged, the window never reuses old copies of the UI. | `test_packaging`, `test_main` | 53 |
-| Tooling and static checks | The real-account check can't write outside its test playlist and test songs; the comments-only check catches any code change; the demo library behind the README screenshots keeps every status; pyflakes finds nothing. | `test_real_check`, `test_check_comments_only`, `test_demo_library`, `test_code` | 16 |
+| Tooling and static checks | The real-account check can't write outside its test playlist and test songs; the comments-only check catches any code change; the demo library behind the README screenshots keeps every status; pyflakes finds nothing. | `test_real_check`, `test_check_comments_only`, `test_demo_library`, `test_code` | 17 |
 
 ### Design rules, measured
 
@@ -145,6 +145,7 @@ When a change should only touch comments (translating them into English was one:
 | Opening the app again could bring another program's window with the same title, like a folder, to the front | Same review | `test_another_programs_window_with_the_same_title_is_not_taken_as_the_app` |
 | pywebview gave the app's API to any page shown in the window, without checking where a call came from: a link or an `.html` file dropped on the window could have removed songs | Reviewing the libraries' code (December 2026) | `test_the_window_never_leaves_the_app` (10 addresses), and `tools/navigation_check.py` in a real window on GitHub Actions: without the guard a foreign page reaches the API (the negative control), with it it doesn't. That check also caught a hole in the first version of the fix: a page opened by the browser itself, as a dropped file is, let itself in (`test_the_apps_address_is_fixed_when_the_window_opens`) |
 | tidalapi logged every failed request with its URL, which carries the Tidal session id, into `app.log`, the file people attach to issues | Same review | `test_the_log_never_keeps_a_session`, which fails on the old code |
+| Spotify removed the request that unfollows a playlist in its 2026 Web API changes, so `real_check` could no longer delete its Spotify test playlist (403) and left it behind. The app itself never deletes playlists | `real_check` (December 2026), before releasing v0.4.4; the next run deleted the leftover first | `test_the_spotify_test_playlist_is_deleted_the_way_spotify_allows_since_2026` |
 
 One bug the tests could not have caught: after an update, the window (WebView2) reused a cached copy of the old page with the new scripts. The tests open the page as a file, without that cache. The author found it. Now the cache is cleared before the window opens, and `test_the_window_never_reuses_old_copies_of_the_ui` guards it.
 
